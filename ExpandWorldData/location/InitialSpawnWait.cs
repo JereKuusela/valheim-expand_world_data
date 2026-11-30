@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using Service;
 using UnityEngine;
 
 namespace ExpandWorldData.Locations;
@@ -18,21 +17,10 @@ internal static class InitialSpawnWait
 
   internal static void Reset() => Current = Stage.Initial;
 
-  internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-  {
-    var codes = instructions.ToList();
-    var ready = AccessTools.Method(typeof(ZNetScene), nameof(ZNetScene.IsAreaReady), [typeof(Vector3)]);
-    var firstSpawn = AccessTools.Field(typeof(Game), nameof(Game.m_firstSpawn));
-    if (ready == null || ready.IsStatic || ready.ReturnType != typeof(bool)
-      || firstSpawn == null || firstSpawn.IsStatic || firstSpawn.FieldType != typeof(bool)
-      || codes.Count(code => code.Calls(ready)) != 3)
-    {
-      Log.Warning("Skipping initial spawn wait. Spawn readiness checks changed.");
-      return codes;
-    }
-
-    return Transpilers.MethodReplacer(codes, ready, AccessTools.Method(typeof(InitialSpawnWait), nameof(AreaReady)));
-  }
+  internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+    Transpilers.MethodReplacer(instructions,
+      AccessTools.Method(typeof(ZNetScene), nameof(ZNetScene.IsAreaReady), [typeof(Vector3)]),
+      AccessTools.Method(typeof(InitialSpawnWait), nameof(AreaReady)));
 
   private static bool AreaReady(ZNetScene scene, Vector3 point)
   {

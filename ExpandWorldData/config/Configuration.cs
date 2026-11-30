@@ -56,7 +56,6 @@ public partial class Configuration
   public static bool RandomLocations => configRandomLocations.Value;
   public static ConfigEntry<bool> configScaleLocationAltitudeRequirement;
   public static bool ScaleLocationAltitudeRequirement => configScaleLocationAltitudeRequirement.Value;
-  internal const string LocationPregenerationWaitKey = "Location pregeneration wait (minutes)";
   private static ConfigEntry<string> configLocationPregenerationWait;
   private static ConfigEntry<string> configExtraLoadingDelay;
   public static float LocationPregenerationWait => ReadDuration(configLocationPregenerationWait);
@@ -157,7 +156,7 @@ public partial class Configuration
     configWiggleWidth.SettingChanged += (s, e) => WorldManager.Reload();
     configScaleLocationAltitudeRequirement = wrapper.Bind(section, "Scale location altitude requirement", false, false, "If true, location requirements are scaled based on the biome altitude delta and multiplier.");
     configScaleLocationAltitudeRequirement.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
-    configLocationPregenerationWait = wrapper.BindFloat(section, LocationPregenerationWaitKey, 0f, false, "Wait up to this many minutes for pregenerated entries in expand_locations.yaml to finish before character creation.", synchronizedSetting: false);
+    configLocationPregenerationWait = wrapper.BindFloat(section, "Location pregeneration wait (minutes)", 0f, false, "Wait up to this many minutes for pregenerated entries in expand_locations.yaml to finish before character creation.", synchronizedSetting: false);
     configExtraLoadingDelay = wrapper.BindFloat(section, "Extra loading delay (seconds)", 0f, false, "Keep the loading screen open for this many extra seconds after location placement completes.", synchronizedSetting: false);
     configCustomWaterColor = wrapper.Bind(section, "Custom water color", false, false, "If true, custom water color system is enabled.");
     configCustomWaterColor.SettingChanged += (s, e) => Refresh.Request(Regen.Patches | Regen.Water);

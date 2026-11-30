@@ -24,7 +24,7 @@ public class EWD : BaseUnityPlugin
 {
   public const string GUID = "expand_world_data";
   public const string NAME = "Expand World Data";
-  public const string VERSION = "1.83";
+  public const string VERSION = "1.84";
 #nullable disable
   public static EWD Instance;
   public static Harmony Harmony;
@@ -46,7 +46,6 @@ public class EWD : BaseUnityPlugin
     Refresh.Register(Regen.Water, WaterColor.Regenerate);
     var initialRevision = Migrations.ReadRevision(Config.ConfigFilePath);
     var movedSettings = ConfigMoves.Read(Config);
-    ConfigMoves.MigratePregenerationWait(Config);
     ConfigWrapper wrapper = new("expand_config", Config, ConfigSync, () => Refresh.Request(Regen.World));
     Configuration.Init(wrapper, initialRevision);
     ConfigMoves.Apply(Config, movedSettings);
