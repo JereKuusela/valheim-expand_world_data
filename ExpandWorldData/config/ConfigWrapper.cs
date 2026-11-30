@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using BepInEx.Configuration;
+using ExpandWorldData;
 using ServerSync;
 
 namespace Service;
@@ -10,6 +12,13 @@ namespace Service;
 internal class HiddenAttributes
 {
   public bool? Browsable = false;
+}
+
+public enum DataMode
+{
+  On,
+  Automatic,
+  Off,
 }
 
 public class ConfigWrapper
@@ -68,12 +77,19 @@ public class ConfigWrapper
       Register(boolEntry);
     else if (configEntry is ConfigEntry<string> stringEntry)
       Register(stringEntry);
+    else if (configEntry is ConfigEntry<DataMode> modeEntry)
+      Register(modeEntry);
     else throw new NotImplementedException($"Config type not implemented for {name}.");
     var syncedConfigEntry = ConfigSync.AddConfigEntry(configEntry);
     syncedConfigEntry.SynchronizedConfig = synchronizedSetting;
     return configEntry;
   }
   public ConfigEntry<T> Bind<T>(string group, string name, T value, bool forceRegen, string description = "", bool synchronizedSetting = true) => Bind(group, name, value, forceRegen, new ConfigDescription(description), synchronizedSetting);
+  // Auto: disabled until a data file is edited. Off: never enabled automatically.
+  public ConfigEntry<DataMode> BindData(string group, string name, bool forceRegen, string description)
+  {
+    return Bind(group, name, DataMode.Automatic, forceRegen, description, false);
+  }
   private void ForceRegen(object e, EventArgs s) => Regenerate();
   public static Dictionary<ConfigEntry<string>, float> Floats = [];
   public static Dictionary<ConfigEntry<string>, int?> Ints = [];
@@ -111,6 +127,20 @@ public class ConfigWrapper
     var name = setting.Definition.Key;
     var key = ToKey(name);
     SettingHandlers.Add(key, (Terminal terminal, string value) => SetValue(terminal, setting, name, value));
+  }
+  private void Register(ConfigEntry<DataMode> setting)
+  {
+    var name = setting.Definition.Key;
+    var key = ToKey(name);
+    SettingHandlers.Add(key, (Terminal terminal, string value) =>
+    {
+      var lower = value.ToLowerInvariant();
+      if (value == "") setting.Value = setting.Value == DataMode.On ? DataMode.Off : DataMode.On;
+      else if (lower == "automatic") setting.Value = DataMode.Automatic;
+      else if (IsTruthy(lower)) setting.Value = DataMode.On;
+      else if (IsFalsy(lower)) setting.Value = DataMode.Off;
+      AddMessage(terminal, $"{name} {setting.Value}.");
+    });
   }
   private static string State(bool value) => value ? "enabled" : "disabled";
   private static readonly HashSet<string> Truthies = [

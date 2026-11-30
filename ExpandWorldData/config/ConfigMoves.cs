@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx.Configuration;
+using Service;
 
 namespace ExpandWorldData;
 
@@ -9,6 +10,25 @@ public static class ConfigMoves
 {
   public const string OldSection = "2. Features";
   public const string EventSection = "5. Events";
+  public const string DataSection = "3. Data";
+  // Data settings that used to be booleans: true -> On, false -> Auto.
+  public static readonly string[] DataModeSettings =
+  [
+    "Environment data",
+    "Biome data",
+    "Territory data",
+    "Clutter data",
+    "Dungeon data",
+    "Room data",
+    "World data",
+    "Location data",
+    "Vegetation data",
+    "Alt biome data",
+    "Event data",
+    "Persistent event data",
+    "Spawn data",
+    "Drop data",
+  ];
   public static readonly string[] EventSettings =
   [
     "Multiple events",
@@ -32,8 +52,22 @@ public static class ConfigMoves
     return values;
   }
 
+  // Call before the settings are bound.
+  public static void MigrateDataModes(ConfigFile config)
+  {
+    var orphans = Orphans(config);
+    foreach (var name in DataModeSettings)
+    {
+      var definition = new ConfigDefinition(DataSection, name);
+      if (!orphans.TryGetValue(definition, out var raw)) continue;
+      var value = raw.Trim();
+      if (value.Equals("true", System.StringComparison.OrdinalIgnoreCase)) orphans[definition] = nameof(DataMode.On);
+      else if (value.Equals("false", System.StringComparison.OrdinalIgnoreCase)) orphans[definition] = nameof(DataMode.Automatic);
+    }
+  }
+
   // Protected in BepInEx.
-  private static Dictionary<ConfigDefinition, string> Orphans(ConfigFile config) =>
+  internal static Dictionary<ConfigDefinition, string> Orphans(ConfigFile config) =>
     (Dictionary<ConfigDefinition, string>)typeof(ConfigFile).GetProperty("OrphanedEntries", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(config);
 
   // Call after the settings are bound.

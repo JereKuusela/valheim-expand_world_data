@@ -1,6 +1,7 @@
 
 - v1.84
   - Adds new setting for single player to enable extra loading delay before initial spawn.
+  - Changes "Enable data" settings to tri-state (On, Off, Automatic). Off disables automatic enabling.
 
 - v1.83
   - Adds automatic fill for new alternative biomes.
