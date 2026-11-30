@@ -118,6 +118,14 @@ See the [wiki](https://valheim.wiki/Point_of_Interest) for more info.
 - pregenerate (default: `false`): If true, the zone is automatically generated, even when not explored.
   - This can be useful for Expand World Prefabs mod, if some object in the location needs to be available.
 
+## Local loading screen
+
+`Location pregeneration wait (minutes)` in `2. Features` waits up to the configured time for locations marked `pregenerate: true` before your first spawn in a local world. `0` skips this wait.
+
+`Extra loading delay (seconds)` keeps the loading screen open once the game is ready for your first local spawn. `30` adds 30 seconds in any local world. `0` skips this delay.
+
+With both settings enabled, the extra delay starts when your spawn is ready and the location wait has ended.
+
 ## Location grouping
 
 Location placement can be grouped or spread out. There are two systems for this. EWD system was created because the original system has some limitations and can be confusing.

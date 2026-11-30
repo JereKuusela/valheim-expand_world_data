@@ -18,6 +18,7 @@ public static class Patcher
     Patches.Prefix(harmony, hasData, typeof(ZoneSystem), nameof(ZoneSystem.CreateLocationProxy), typeof(LocationZDO), nameof(LocationZDO.Prefix));
     Patches.Transpiler(harmony, Configuration.ScaleLocationAltitudeRequirement && BiomeManager.HasData, typeof(ZoneSystem), nameof(ZoneSystem.GenerateLocationsTimeSliced), typeof(ScaleLocationHeightRequirement), nameof(ScaleLocationHeightRequirement.TranspileMoveNext), argumentTypes: [typeof(ZoneSystem.ZoneLocation), typeof(Stopwatch), typeof(ZPackage)], enumerator: true);
     Patches.Postfix(harmony, hasData, typeof(ZoneSystem), nameof(ZoneSystem.CreateLocalZones), typeof(CreateLocalZones), nameof(CreateLocalZones.Postfix));
+    Patches.Transpiler(harmony, InitialSpawnWait.Enabled, typeof(Game), nameof(Game.FindSpawnPoint), typeof(InitialSpawnWait), nameof(InitialSpawnWait.Transpiler));
     Patches.Prefix(harmony, hasData, typeof(ZoneSystem), nameof(ZoneSystem.HaveLocationInRange), typeof(HaveLocationInRange), nameof(HaveLocationInRange.Prefix));
     Patches.Prefix(harmony, hasData, typeof(ZoneSystem), nameof(ZoneSystem.GetLocation), typeof(ZoneSystemPatches), nameof(ZoneSystemPatches.GetLocation), argumentTypes: [typeof(string)]);
     var hasClearAreaOverride = LocationExtra.ExtraInfo.Values.Any(extra => extra.ClearAreaRadius > 0f);

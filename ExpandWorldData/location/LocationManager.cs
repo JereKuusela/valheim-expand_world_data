@@ -31,6 +31,7 @@ public partial class LocationManager
   }
   public static void Initialize()
   {
+    InitialSpawnWait.Reset();
     ZoneSystem.instance.m_locations = [.. ZoneSystem.instance.m_locations.Where(loc => loc.m_prefab.IsValid)];
 
     Customized = false;
