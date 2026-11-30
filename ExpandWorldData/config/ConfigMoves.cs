@@ -32,6 +32,20 @@ public static class ConfigMoves
     return values;
   }
 
+  internal static void MigratePregenerationWait(ConfigFile config)
+  {
+    var orphans = Orphans(config);
+    var toggle = new ConfigDefinition(OldSection, "Wait for location pregeneration");
+    if (!orphans.TryGetValue(toggle, out var value)) return;
+
+    orphans.Remove(toggle);
+    var minutes = new ConfigDefinition(OldSection, Configuration.LocationPregenerationWaitKey);
+    if (!bool.TryParse(value, out var enabled) || !enabled)
+      orphans[minutes] = "0";
+    else if (!orphans.ContainsKey(minutes))
+      orphans[minutes] = "1";
+  }
+
   // Protected in BepInEx.
   private static Dictionary<ConfigDefinition, string> Orphans(ConfigFile config) =>
     (Dictionary<ConfigDefinition, string>)typeof(ConfigFile).GetProperty("OrphanedEntries", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(config);
