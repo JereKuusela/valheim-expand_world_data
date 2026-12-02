@@ -51,7 +51,7 @@ public class SpawnRequirementsReloadTests
       // The managed host has no ZNetScene. Refill only the scene-name cache after the real data load.
       var cache = (Dictionary<string, int>)prefabs.GetValue(null)!;
       foreach (var name in new[] { "Boar", "Wolf", "Deer" })
-        cache[name] = ZdoHelper.Hash(name);
+        cache[name] = name.GetStableHashCode();
     }
 
     try
@@ -89,7 +89,7 @@ public class SpawnRequirementsReloadTests
 
       void Check(string? member)
       {
-        var expected = string.IsNullOrEmpty(member) ? Array.Empty<int>() : new[] { ZdoHelper.Hash(member!) };
+        var expected = string.IsNullOrEmpty(member) ? Array.Empty<int>() : new[] { member!.GetStableHashCode() };
         Assert.That(Loader.Requirements[requiredSpawn], Is.SameAs(required));
         Assert.That(Loader.Requirements[forbiddenSpawn], Is.SameAs(forbidden));
         Assert.That(required.Objects![0][0], Is.SameAs(requiredGroup));
@@ -100,8 +100,8 @@ public class SpawnRequirementsReloadTests
         Assert.That(forbiddenGroup.Names, Is.EqualTo(new[] { Group }));
         Assert.That(requiredGroup.Distance, Is.EqualTo(30f));
         Assert.That(forbiddenGroup.Distance, Is.EqualTo(40f));
-        Assert.That(required.Objects[1][0].Hashes, Is.EquivalentTo(new[] { ZdoHelper.Hash("Deer") }));
-        Assert.That(required.Objects[2][0].Hashes, Is.EquivalentTo(new[] { ZdoHelper.Hash("Deer") }));
+        Assert.That(required.Objects[1][0].Hashes, Is.EquivalentTo(new[] { "Deer".GetStableHashCode() }));
+        Assert.That(required.Objects[2][0].Hashes, Is.EquivalentTo(new[] { "Deer".GetStableHashCode() }));
         Assert.That(required.Locations![0][0], Is.SameAs(location));
         Assert.That(location.Hashes, Is.SameAs(locationHashes));
         Assert.That(location.Distance, Is.EqualTo(50f));
