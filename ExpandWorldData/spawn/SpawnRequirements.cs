@@ -89,6 +89,15 @@ public sealed class Requirements
     }
   }
 
+  public static void RefreshObjects()
+  {
+    foreach (var requirements in Loader.Requirements.Values)
+    {
+      foreach (var row in (requirements.Objects ?? []).Concat(requirements.ForbiddenObjects ?? []))
+        foreach (var group in row) group.Refresh();
+    }
+  }
+
   public bool KeysPass()
   {
     var zs = ZoneSystem.instance;
