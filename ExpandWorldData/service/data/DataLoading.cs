@@ -78,7 +78,7 @@ public class DataLoading
     PrefabHelper.ClearCache();
     Log.Info($"Loaded {Data.Count} data entries.");
     // Data watchers can also run outside a world.
-    if (ZNetScene.instance)
+    if (ZNetScene.instance is { } scene && scene)
       global::ExpandWorldData.Spawn.Requirements.RefreshObjects();
   }
 
