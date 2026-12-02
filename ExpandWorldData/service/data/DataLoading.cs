@@ -73,9 +73,9 @@ public class DataLoading
 
     // Entries need fully resolved value groups, so two passes are needed.
     ValueGroups.Resolve();
+    PrefabHelper.ClearCache();
     foreach (var d in data)
       LoadEntry(d, prev);
-    PrefabHelper.ClearCache();
     Log.Info($"Loaded {Data.Count} data entries.");
   }
 
