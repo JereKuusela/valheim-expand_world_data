@@ -98,7 +98,7 @@ public partial class LocationManager
     // Refresh.Request is deferred; update icon patches before broadcasting the new configuration.
     Patcher.PatchIcons(EWD.Harmony);
     ZoneSystem.instance.SendLocationIcons(ZRoutedRpc.Everybody);
-    IdManager.SendLocationIds();
+    ServerIds.Send();
     return SetResult.Applied;
   }
   private static SetResult Load(Dictionary<string, string> files, out List<ZoneSystem.ZoneLocation> data)
@@ -180,7 +180,10 @@ public partial class LocationManager
   {
     if (!BlueprintManager.TryGet(name, out var bp)) return false;
 
-    location.m_prefab = new(new()) { m_name = name };
+    location.m_prefab = new(new())
+    {
+      m_name = name,
+    };
     ApplyLocationData(location, bp.Radius + 5);
     return true;
   }

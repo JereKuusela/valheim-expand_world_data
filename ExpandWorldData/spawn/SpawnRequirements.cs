@@ -93,9 +93,16 @@ public sealed class Requirements
   {
     foreach (var requirements in Loader.Requirements.Values)
     {
-      foreach (var row in (requirements.Objects ?? []).Concat(requirements.ForbiddenObjects ?? []))
-        foreach (var group in row) group.Refresh();
+      RefreshGroup(requirements.Objects);
+      RefreshGroup(requirements.ForbiddenObjects);
     }
+  }
+
+  private static void RefreshGroup(List<NearGroup[]>? groupRows)
+  {
+    if (groupRows == null) return;
+    foreach (var row in groupRows)
+      foreach (var group in row) group.Refresh();
   }
 
   public bool KeysPass()

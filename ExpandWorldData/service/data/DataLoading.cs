@@ -78,8 +78,8 @@ public class DataLoading
       LoadEntry(d, prev);
     Log.Info($"Loaded {Data.Count} data entries.");
     // Data watchers can also run outside a world.
-    if (ZNetScene.instance is { } scene && scene)
-      global::ExpandWorldData.Spawn.Requirements.RefreshObjects();
+    if (ZNetScene.instance)
+      ExpandWorldData.Spawn.Requirements.RefreshObjects();
   }
 
   private static List<string> GetSourceFiles(string gamePath, string profilePath, string baseDirectory, string pattern) =>

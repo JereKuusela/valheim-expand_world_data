@@ -1,3 +1,4 @@
+using Common;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -79,7 +80,7 @@ public partial class VegetationManager
     if (result != SetResult.Applied) return result;
     Customized = !ReferenceEquals(data, DefaultEntries);
     ZoneSystem.instance.m_vegetation = data;
-    IdManager.SendVegetationIds();
+    ServerIds.Send();
     return SetResult.Applied;
   }
   private static SetResult Load(Dictionary<string, string> files, out List<ZoneSystem.ZoneVegetation> data)

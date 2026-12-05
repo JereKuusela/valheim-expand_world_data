@@ -24,7 +24,7 @@ public class EWD : BaseUnityPlugin
 {
   public const string GUID = "expand_world_data";
   public const string NAME = "Expand World Data";
-  public const string VERSION = "1.84";
+  public const string VERSION = "1.85";
 #nullable disable
   public static EWD Instance;
   public static Harmony Harmony;
@@ -51,6 +51,7 @@ public class EWD : BaseUnityPlugin
     Configuration.Init(wrapper, initialRevision);
     ConfigMoves.Apply(Config, movedSettings);
     LegacyEventsConfiguration.Migrate(Config);
+    ServerIds.Init();
     Harmony = new(GUID);
     Patcher.Initialize(Harmony);
     try
@@ -88,6 +89,7 @@ public class EWD : BaseUnityPlugin
   }
   public void Start()
   {
+    ServerIds.Patch(Harmony);
     if (Chainloader.PluginInfos.ContainsKey("expand_world_events"))
       EnableAuto(Configuration.configDataEvents);
     if (Chainloader.PluginInfos.ContainsKey("expand_world_spawns"))

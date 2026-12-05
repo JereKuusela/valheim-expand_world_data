@@ -153,7 +153,7 @@ public class RoomManager
     else
     {
       if (!Yaml.TryDeserialize<RoomYaml, DungeonDB.RoomData>(files, FromData, out var parsed)) return SetResult.Failed;
-      data = parsed.Where(room => room != null && !string.IsNullOrWhiteSpace(room.m_prefab.m_name)).ToList();
+      data = [.. parsed.Where(room => room != null && !string.IsNullOrWhiteSpace(room.m_prefab.m_name))];
     }
     if (data.Count == 0)
     {

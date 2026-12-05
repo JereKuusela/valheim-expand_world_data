@@ -1,3 +1,7 @@
+- v1.85
+  - Fixes location and vegetation ID sync issues (shared code with UW and SDC). Thanks JPValheim!
+  - Fixes zero chance checks passing very rarely. Thanks Maxime!
+  - Fixes prefab cache being state after value group changed. Thanks Maxime!
 
 - v1.84
   - Adds new setting for single player to enable extra loading delay before initial spawn.

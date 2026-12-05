@@ -60,8 +60,6 @@ Note: The same settings exist in Expand World Size mod. Only change these settin
 
 This mod provides additional configuration files (.yaml) that can be used to change most world generation related data.
 
-Boolean reads of stored object data (including packed item integers) use Valheim's native nonzero semantics. Negative stored integers previously read as false and now read as true, like positive integers; zero still reads as false. Use an integer comparison if only positive values should match.
-
 These files are generated automatically to the `config/expand_world` folder when loading a world (unless they already exist).
 
 Each file can be disabled from the main .cfg file to improve compatibility and performance (less network usage and processing when joining the server).
