@@ -100,3 +100,35 @@ See [data documentation](https://github.com/JereKuusela/valheim-world_edit_comma
       # Same for idB but in a single line.
       - idB, default_health, infinite_health:2
 ```
+
+### Boolean values and default values
+
+Use `bool` for settings that are true or false, and `int` for whole numbers.
+
+Stored values are read first. If no suitable value is stored on the object, the original prefab setting may be used instead.
+
+For example, in a dynamic data entry that reads from an object, use `<bool_MonsterAI.m_aggravatable>` to read whether a creature can be aggravated.
+
+Using `<int_MonsterAI.m_aggravatable>` instead may work if a value was explicitly stored on the object, but not when reading its original prefab setting.
+
+If a value cannot be read, object functions without an explicit default use `0` for integers and `false` for Booleans. Data entries also use these defaults when matching objects. This can happen when using the wrong data type. A result of `0` or `false` does not necessarily mean that the object has that value.
+
+When troubleshooting unexpected results in a dynamic data entry that reads from an object, you can check whether a value can be read using a particular data type by comparing two reads with different explicit default values. An explicit default is used only when the value cannot be read.
+
+For Booleans:
+
+```
+<eq_<bool_MonsterAI.m_aggravatable=true>_<bool_MonsterAI.m_aggravatable=false>> # Returns true for the original prefab setting
+```
+
+For integers:
+
+```
+<eq_<int_MonsterAI.m_aggravatable=1>_<int_MonsterAI.m_aggravatable=0>> # Returns false for the original prefab setting
+```
+
+If the check returns `true`, it means the value could be read (assuming it has not changed between the two checks).
+
+A stored integer value may cause both checks to return `true`.
+
+Changing a stored setting does not necessarily make that change take effect immediately in the game.
