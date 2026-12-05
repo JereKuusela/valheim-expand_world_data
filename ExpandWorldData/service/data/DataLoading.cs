@@ -73,10 +73,13 @@ public class DataLoading
 
     // Entries need fully resolved value groups, so two passes are needed.
     ValueGroups.Resolve();
+    PrefabHelper.ClearCache();
     foreach (var d in data)
       LoadEntry(d, prev);
-    PrefabHelper.ClearCache();
     Log.Info($"Loaded {Data.Count} data entries.");
+    // Data watchers can also run outside a world.
+    if (ZNetScene.instance is { } scene && scene)
+      global::ExpandWorldData.Spawn.Requirements.RefreshObjects();
   }
 
   private static List<string> GetSourceFiles(string gamePath, string profilePath, string baseDirectory, string pattern) =>
