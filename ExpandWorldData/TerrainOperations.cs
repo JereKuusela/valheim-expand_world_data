@@ -661,6 +661,7 @@ public class TerrainFakeData
   private Color[] PaintNodes = [];
   private bool[] PaintModified = [];
   private byte[] TrailingData = [];
+  private int Version = 1;
 
   private struct HeightNode
   {
@@ -711,8 +712,9 @@ public class TerrainFakeData
     if (data == null) return;
     ZPackage pkg = new(Utils.Decompress(data));
     var version = pkg.ReadInt();
-    if (version != 1)
+    if (version is not (1 or 2))
       throw new InvalidOperationException($"Terrain compiler data version {version} is not supported.");
+    Version = version;
     Operations = pkg.ReadInt();
     LastOpPoint = pkg.ReadVector3();
     LastOpRadius = pkg.ReadSingle();
@@ -758,6 +760,8 @@ public class TerrainFakeData
     var remaining = pkg.Size() - pkg.GetPos();
     if (remaining < 0)
       throw new InvalidOperationException("Terrain compiler data ended at an invalid position.");
+    if (version == 2 && remaining < sizeof(double))
+      throw new InvalidOperationException("Terrain compiler snow timer is truncated.");
     TrailingData = remaining == 0 ? [] : pkg.ReadByteArray(remaining);
   }
   private void EnsureFullPaintGrid(int width)
@@ -797,7 +801,7 @@ public class TerrainFakeData
   public byte[] Serialize()
   {
     ZPackage pkg = new();
-    pkg.Write(1);
+    pkg.Write(Version);
     pkg.Write(Operations);
     pkg.Write(LastOpPoint);
     pkg.Write(LastOpRadius);
