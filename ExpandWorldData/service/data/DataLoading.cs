@@ -78,7 +78,8 @@ public class DataLoading
       LoadEntry(d, prev);
     Log.Info($"Loaded {Data.Count} data entries.");
     // Data watchers can also run outside a world.
-    if (ZNetScene.instance)
+    // Check CLR null first to avoid invoking Unity's native object operator in managed tests.
+    if (ZNetScene.instance is { } scene && scene)
       ExpandWorldData.Spawn.Requirements.RefreshObjects();
   }
 
