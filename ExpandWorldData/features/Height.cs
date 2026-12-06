@@ -90,27 +90,14 @@ public class BiomeHeight
   }
 }
 
-public class GetAshlandsHeight
+// The pole rings are only applied to a real world, so they are updated when the world generator is set up.
+[HarmonyPatch(typeof(WorldGenerator), nameof(WorldGenerator.VersionSetup))]
+public class PoleRingsVersionSetup
 {
-  public const double DefaultWidthRestriction = 7500.0;
-  public const double DefaultLengthRestriction = 1000.0;
-
-  internal static IEnumerable<CodeInstruction> ReplaceRestrictions(IEnumerable<CodeInstruction> instructions)
+  [HarmonyPostfix, HarmonyPriority(Priority.Last)]
+  static void Postfix(WorldGenerator __instance)
   {
-    return new CodeMatcher(instructions)
-      .MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, DefaultLengthRestriction))
-      .SetOperandAndAdvance(Configuration.AshlandsLengthRestriction)
-      .MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, DefaultWidthRestriction))
-      .SetOperandAndAdvance(Configuration.AshlandsWidthRestriction)
-      .InstructionEnumeration();
-  }
-}
-
-public class DisableGap
-{
-  internal static bool SkipGap(ref double __result)
-  {
-    __result = 1d;
-    return false;
+    Patcher.WG = __instance;
+    Patcher.PatchPoles(EWD.Harmony);
   }
 }

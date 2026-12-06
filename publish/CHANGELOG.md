@@ -1,3 +1,6 @@
+- v1.86
+  - Adds settings for the Deep North and Ashlands rings (radius, offset, wobble as multipliers of the world radius).
+
 - v1.85
   - Fixes location and vegetation ID sync issues (shared code with UW and SDC). Thanks JPValheim!
   - Fixes zero chance checks passing very rarely. Thanks Maxime!

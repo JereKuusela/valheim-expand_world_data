@@ -27,5 +27,9 @@ Thanks for Azumatt for creating the mod icon!
 
 Thanks for blaxxun for creating the server sync!
 
+Thanks for Wubarrk for the Deep North shader fix!
+
+Uses [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) by nesrak1 (MIT license, see THIRD-PARTY-NOTICES.md).
+
 Sources: [GitHub](https://github.com/JereKuusela/valheim-expand_world_data)
 Donations: [Buy me a computer](https://www.buymeacoffee.com/jerekuusela)

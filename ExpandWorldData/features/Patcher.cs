@@ -1,3 +1,5 @@
+using System;
+using Common;
 using ExpandWorldData.AltBiomes;
 using ExpandWorldData.Biome;
 using ExpandWorldData.Territory;
@@ -13,10 +15,7 @@ public static class Patcher
   public static void Patch(Harmony harmony)
   {
     var worldData = WorldManager.HasData;
-    var restrictionsChanged = Configuration.AshlandsWidthRestriction != GetAshlandsHeight.DefaultWidthRestriction || Configuration.AshlandsLengthRestriction != GetAshlandsHeight.DefaultLengthRestriction;
-    Patches.Transpiler(harmony, restrictionsChanged, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(GetAshlandsHeight), nameof(GetAshlandsHeight.ReplaceRestrictions), state: (Configuration.AshlandsWidthRestriction, Configuration.AshlandsLengthRestriction));
-    Patches.Prefix(harmony, !Configuration.AshlandsGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(DisableGap), nameof(DisableGap.SkipGap));
-    Patches.Prefix(harmony, !Configuration.DeepNorthGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateDeepNorthGap), typeof(DisableGap), nameof(DisableGap.SkipGap));
+    PatchPoles(harmony);
     Patches.Prefix(harmony, !Configuration.ZoneSpawners, typeof(ZoneSystem), nameof(ZoneSystem.PlaceZoneCtrl), typeof(PlaceZoneCtrl), nameof(PlaceZoneCtrl.SkipZoneControlPlacement));
     Patches.Prefix(harmony, worldData && !Configuration.LegacyGeneration, typeof(WorldGenerator), nameof(WorldGenerator.GetBiome), typeof(GetBiomeWG), nameof(GetBiomeWG.CalculateBiome), argumentTypes: [typeof(float), typeof(float), typeof(float), typeof(bool)]);
     Patches.Prefix(harmony, worldData && Configuration.LegacyGeneration, typeof(WorldGenerator), nameof(WorldGenerator.GetBiome), typeof(GetBiomeWG), nameof(GetBiomeWG.CalculateLegacyBiome), argumentTypes: [typeof(float), typeof(float), typeof(float), typeof(bool)]);
@@ -28,6 +27,35 @@ public static class Patcher
     PatchLava(harmony);
     PatchTerrain(harmony);
     PatchWaterColor(harmony);
+  }
+
+  public static WorldGenerator? WG;
+  private static readonly Type[] FloatArgs = [typeof(float), typeof(float)];
+
+  // Without a world (or in the menu) the rings stay vanilla.
+  public static void PatchPoles(Harmony harmony)
+  {
+    var menu = WG == null || WG.m_world.m_menu;
+    var radius = WorldInfo.Radius;
+    var rings = PoleRings.FromFractions(radius, Configuration.DeepNorthFraction, Configuration.AshlandsFraction, Configuration.SwapPoles);
+    PoleRingPatches.Configure(rings, radius, WorldInfo.Stretch, Configuration.AshlandsWidthRestriction, Configuration.AshlandsLengthRestriction);
+    PoleRingPatches.UpdateAshlandsLimits(menu);
+    var deepNorth = !menu && PoleRingPatches.DeepNorthChanged;
+    var ashlands = !menu && PoleRingPatches.AshlandsChanged;
+    var gap = !menu && PoleRingPatches.GapChanged;
+    var state = PoleRingPatches.Key;
+    var wg = typeof(WorldGenerator);
+    var patches = typeof(PoleRingPatches);
+    Patches.Transpiler(harmony, PoleRingPatches.RestrictionsChanged, wg, nameof(WorldGenerator.GetAshlandsHeight), patches, nameof(PoleRingPatches.GetAshlandsHeightRestrictions), state: state);
+    Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.GetAshlandsHeight), patches, nameof(PoleRingPatches.AshlandsWobble), state: state);
+    Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.IsAshlands), patches, nameof(PoleRingPatches.AshlandsWobble), state: state);
+    Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.GetAshlandsOceanGradient), patches, nameof(PoleRingPatches.AshlandsWobble), argumentTypes: FloatArgs, state: state);
+    Patches.Transpiler(harmony, deepNorth, wg, nameof(WorldGenerator.IsDeepnorth), patches, nameof(PoleRingPatches.IsDeepnorth), state: state);
+    Patches.Transpiler(harmony, deepNorth, wg, nameof(WorldGenerator.DeepNorthWaveFade), patches, nameof(PoleRingPatches.DeepNorthWaveFade), state: state);
+    Patches.Transpiler(harmony, ashlands || gap, wg, nameof(WorldGenerator.CreateAshlandsGap), patches, nameof(PoleRingPatches.CreateAshlandsGap), state: state);
+    Patches.Transpiler(harmony, deepNorth || gap, wg, nameof(WorldGenerator.CreateDeepNorthGap), patches, nameof(PoleRingPatches.CreateDeepNorthGap), state: state);
+    Patches.Prefix(harmony, !Configuration.AshlandsGap, wg, nameof(WorldGenerator.CreateAshlandsGap), patches, nameof(PoleRingPatches.DisableGap));
+    Patches.Prefix(harmony, !Configuration.DeepNorthGap, wg, nameof(WorldGenerator.CreateDeepNorthGap), patches, nameof(PoleRingPatches.DisableGap));
   }
 
   private static void PatchAltBiomes(Harmony harmony, bool worldData)

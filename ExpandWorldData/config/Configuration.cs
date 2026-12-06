@@ -85,6 +85,20 @@ public partial class Configuration
   public static bool AshlandsGap => configAshlandsGap.Value;
   public static ConfigEntry<bool> configDeepNorthGap;
   public static bool DeepNorthGap => configDeepNorthGap.Value;
+  public static ConfigEntry<bool> configSwapPoles;
+  public static bool SwapPoles => configSwapPoles.Value;
+  public static ConfigEntry<bool> configFixPoleShaders;
+  public static bool FixPoleShaders => configFixPoleShaders.Value;
+  public static ConfigEntry<bool> configFixPoleShadersWater;
+  public static bool FixPoleShadersWater => configFixPoleShadersWater.Value;
+  public static ConfigEntry<string> configDeepNorthRadius;
+  public static ConfigEntry<string> configDeepNorthOffset;
+  public static ConfigEntry<string> configDeepNorthWobble;
+  public static ConfigEntry<string> configAshlandsRadius;
+  public static ConfigEntry<string> configAshlandsOffset;
+  public static ConfigEntry<string> configAshlandsWobble;
+  public static Common.PoleFraction DeepNorthFraction => new(ConfigWrapper.Floats[configDeepNorthRadius], ConfigWrapper.Floats[configDeepNorthOffset], ConfigWrapper.Floats[configDeepNorthWobble]);
+  public static Common.PoleFraction AshlandsFraction => new(ConfigWrapper.Floats[configAshlandsRadius], ConfigWrapper.Floats[configAshlandsOffset], ConfigWrapper.Floats[configAshlandsWobble]);
 
 
   public static CustomSyncedValue<string> valueBiomeData;
@@ -141,7 +155,7 @@ public partial class Configuration
     configLegacyGeneration.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
     configZoneSpawners = wrapper.Bind(section, "Zone spawners", true, false, "If disabled, zone spawners are not generated.");
     configZoneSpawners.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
-    configRandomLocations = wrapper.Bind(section, "Random locations", false, false, "If true, all locations have a random generation instead of depending on the location coordinates.");
+    configRandomLocations = wrapper.Bind(section, "Random locations", false, false, "When enabled, all locations have a random generation instead of depending on the location coordinates.");
 
     section = "2. Features";
     configDistanceWiggleLength = wrapper.BindFloat(section, "Distance wiggle length", 500f, false);
@@ -156,16 +170,16 @@ public partial class Configuration
     };
     configWiggleWidth = wrapper.BindFloat(section, "Wiggle width", 100f, false, "How many meters are the wiggles.");
     configWiggleWidth.SettingChanged += (s, e) => WorldManager.Reload();
-    configScaleLocationAltitudeRequirement = wrapper.Bind(section, "Scale location altitude requirement", false, false, "If true, location requirements are scaled based on the biome altitude delta and multiplier.");
+    configScaleLocationAltitudeRequirement = wrapper.Bind(section, "Scale location altitude requirement", false, false, "When enabled, location requirements are scaled based on the biome altitude delta and multiplier.");
     configScaleLocationAltitudeRequirement.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
     configLocationPregenerationWait = wrapper.BindFloat(section, "Location pregeneration wait (minutes)", 0f, false, "Wait up to this many minutes for pregenerated entries in expand_locations.yaml to finish before character creation.", synchronizedSetting: false);
     configExtraLoadingDelay = wrapper.BindFloat(section, "Extra loading delay (seconds)", 0f, false, "Keep the loading screen open for this many extra seconds after location placement completes.", synchronizedSetting: false);
-    configCustomWaterColor = wrapper.Bind(section, "Custom water color", false, false, "If true, custom water color system is enabled.");
+    configCustomWaterColor = wrapper.Bind(section, "Custom water color", false, false, "When enabled, custom water color system is enabled.");
     configCustomWaterColor.SettingChanged += (s, e) => Refresh.Request(Regen.Patches | Regen.Water);
 
     section = "3. Data";
     configDataReload = wrapper.Bind(section, "Automatic data reload", true, false, "Data is loaded automatically on file changes. Requires restart to take effect.", synchronizedSetting: false);
-    configSplitDataPerMod = wrapper.Bind(section, "Split data per mod", true, false, "If true, created data is saved to multiple files. If false, all data is saved in one file.", synchronizedSetting: false);
+    configSplitDataPerMod = wrapper.Bind(section, "Split data per mod", true, false, "When enabled, created data is saved to multiple files. If false, all data is saved in one file.", synchronizedSetting: false);
     configDataMigration = wrapper.Bind(section, "Automatic data migration", true, false, "Automatically add missing location, rooms and vegetation entries.", synchronizedSetting: false);
     configDataRevision = wrapper.BindHidden(section, "Data revision", initialRevision);
     configDataEnvironments = wrapper.BindData(section, "Environment data", false, DataDescription("environment data"));
@@ -224,11 +238,21 @@ public partial class Configuration
     valueDropData.ValueChanged += () => DropManager.FromSetting(valueDropData.Value);
 
     section = "4. Poles";
-    configRestrictAshlands = wrapper.Bind(section, "Restrict Ashlands position", true, true, "If true, restricts Ashlands biome position.");
+    configRestrictAshlands = wrapper.Bind(section, "Restrict Ashlands position", true, true, "When enabled, restricts Ashlands biome position.");
     configAshlandsWidthRestriction = wrapper.BindFloat(section, "Ashlands width restriction", 7500f, true, "How wide is the Ashlands biome (meters).");
     configAshlandsLengthRestriction = wrapper.BindFloat(section, "Ashlands length restriction", 1000f, true, "How long/deep is the Ashlands biome (meters).");
-    configAshlandsGap = wrapper.Bind(section, "Ashlands gap", true, true, "If true, Ashlands biome has an Ocean gap above it.");
-    configDeepNorthGap = wrapper.Bind(section, "Deep North gap", true, true, "If true, Deep North biome has an Ocean gap below it.");
+    configAshlandsGap = wrapper.Bind(section, "Ashlands gap", true, true, "When enabled, Ashlands biome has an Ocean gap above it.");
+    configDeepNorthGap = wrapper.Bind(section, "Deep North gap", true, true, "When enabled, Deep North biome has an Ocean gap below it.");
+    configSwapPoles = wrapper.Bind(section, "Swap poles", false, true, "When enabled, Ashlands and Deep North swap places.");
+    configFixPoleShaders = wrapper.Bind(section, "Fix pole shaders", true, false, "When enabled, the snow and other effects follow the pole rings.");
+    configFixPoleShadersWater = wrapper.Bind(section, "Fix pole shaders (water)", false, false, "When enabled, the water shader is also patched. Experimental.");
+    const string ringInfo = " Multiplied by the world radius.";
+    configDeepNorthRadius = wrapper.BindFloat(section, "Deep North radius", 1.2f, true, "Distance from the ring center to the Deep North border." + ringInfo);
+    configDeepNorthOffset = wrapper.BindFloat(section, "Deep North offset", 0.4f, true, "Distance from the world center to the ring center (south)." + ringInfo);
+    configDeepNorthWobble = wrapper.BindFloat(section, "Deep North wobble", 0.01f, true, "How much the Deep North border wiggles." + ringInfo);
+    configAshlandsRadius = wrapper.BindFloat(section, "Ashlands radius", 1.2f, true, "Distance from the ring center to the Ashlands border. The shaders use 12.5 meters less." + ringInfo);
+    configAshlandsOffset = wrapper.BindFloat(section, "Ashlands offset", 0.4f, true, "Distance from the world center to the ring center (north)." + ringInfo);
+    configAshlandsWobble = wrapper.BindFloat(section, "Ashlands wobble", 0.01f, true, "How much the Ashlands border wiggles." + ringInfo);
 
     section = ConfigMoves.EventSection;
     configMultipleEvents = wrapper.Bind(section, "Multiple events", false, false, "If enabled, multiple events can be active at the same time.");

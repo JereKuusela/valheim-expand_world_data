@@ -1,0 +1,127 @@
+// Shared code: keep identical in EWD and EWS (common/). Sync changes to both.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+using Service;
+
+namespace Common;
+
+// Gameplay side of the pole rings. The transpilers read the values set by Configure, the mods only decide which ones to register.
+// The game coordinates are divided by the stretch, so the values here are the real meters divided by the stretch.
+public static class PoleRingPatches
+{
+  private const double VanillaGap = 400.0;
+  private const double VanillaWobble = 100.0;
+  private const double GapFraction = 0.04;
+  public const double DefaultWidthRestriction = 7500.0;
+  public const double DefaultLengthRestriction = 1000.0;
+
+  private static readonly MethodInfo WorldAngle = AccessTools.Method(typeof(WorldGenerator), nameof(WorldGenerator.WorldAngle), [typeof(float), typeof(float)]);
+  private static readonly FieldInfo AshlandsMinDistance = AccessTools.Field(typeof(WorldGenerator), nameof(WorldGenerator.ashlandsMinDistance));
+  private static readonly FieldInfo AshlandsYOffset = AccessTools.Field(typeof(WorldGenerator), nameof(WorldGenerator.ashlandsYOffset));
+  private static object? DefaultMinDistance;
+  private static object? DefaultYOffset;
+
+  private static PoleRing DeepNorth = PoleRings.Vanilla.DeepNorth;
+  private static PoleRing Ashlands = PoleRings.Vanilla.Ashlands;
+  private static double Gap = VanillaGap;
+  private static double Width = DefaultWidthRestriction;
+  private static double Length = DefaultLengthRestriction;
+
+  public static bool DeepNorthChanged { get; private set; }
+  public static bool AshlandsChanged { get; private set; }
+  public static bool GapChanged { get; private set; }
+  public static bool RestrictionsChanged { get; private set; }
+  // Patch state for the registration, so the transpilers are re-applied when the values change.
+  public static string Key { get; private set; } = "";
+
+  public static void Configure(PoleRings rings, float worldRadius, float stretch, double width, double length)
+  {
+    DeepNorth = Scale(rings.DeepNorth, stretch);
+    Ashlands = Scale(rings.Ashlands, stretch);
+    Gap = GapFraction * (double)(decimal)worldRadius / stretch;
+    Width = width;
+    Length = length;
+    DeepNorthChanged = !Same(DeepNorth, PoleRings.Vanilla.DeepNorth);
+    AshlandsChanged = !Same(Ashlands, PoleRings.Vanilla.Ashlands);
+    GapChanged = !Same(Gap, VanillaGap);
+    RestrictionsChanged = !Same(width, DefaultWidthRestriction) || !Same(length, DefaultLengthRestriction);
+    Key = string.Join("|", Text(DeepNorth), Text(Ashlands), Gap.ToString("R", CultureInfo.InvariantCulture), Width.ToString("R", CultureInfo.InvariantCulture), Length.ToString("R", CultureInfo.InvariantCulture));
+  }
+
+  private static PoleRing Scale(PoleRing ring, float stretch) => new(ring.Radius / stretch, ring.Offset / stretch, ring.Wobble / stretch);
+  private static bool Same(double a, double b) => Math.Abs(a - b) < 1e-4;
+  private static bool Same(PoleRing a, PoleRing b) => Same(a.Radius, b.Radius) && Same(a.Offset, b.Offset) && Same(a.Wobble, b.Wobble);
+  private static string Text(PoleRing ring) => string.Join(",", ring.Radius.ToString("R", CultureInfo.InvariantCulture), ring.Offset.ToString("R", CultureInfo.InvariantCulture), ring.Wobble.ToString("R", CultureInfo.InvariantCulture));
+
+  // The game reads these static fields (readonly, so reflection is needed) for the Ashlands ring.
+  public static void UpdateAshlandsLimits(bool vanilla)
+  {
+    DefaultMinDistance ??= AshlandsMinDistance.GetValue(null);
+    DefaultYOffset ??= AshlandsYOffset.GetValue(null);
+    AshlandsMinDistance.SetValue(null, vanilla ? DefaultMinDistance : (float)Ashlands.Radius);
+    AshlandsYOffset.SetValue(null, vanilla ? DefaultYOffset : (float)-Ashlands.Offset);
+  }
+
+  public static IEnumerable<CodeInstruction> IsDeepnorth(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "IsDeepnorth", DeepNorth.Wobble,
+      (OpCodes.Ldc_R8, 4000.0, DeepNorth.Offset),
+      (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius));
+
+  public static IEnumerable<CodeInstruction> DeepNorthWaveFade(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "DeepNorthWaveFade", DeepNorth.Wobble,
+      (OpCodes.Ldc_R4, 4000f, (float)DeepNorth.Offset),
+      (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius));
+
+  public static IEnumerable<CodeInstruction> CreateDeepNorthGap(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "CreateDeepNorthGap", DeepNorth.Wobble,
+      (OpCodes.Ldc_R4, 4000f, (float)DeepNorth.Offset),
+      (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius),
+      (OpCodes.Ldc_R8, VanillaGap, Gap));
+
+  public static IEnumerable<CodeInstruction> CreateAshlandsGap(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "CreateAshlandsGap", Ashlands.Wobble,
+      (OpCodes.Ldc_R8, VanillaGap, Gap));
+
+  public static IEnumerable<CodeInstruction> AshlandsWobble(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "Ashlands ring", Ashlands.Wobble);
+
+  public static IEnumerable<CodeInstruction> GetAshlandsHeightRestrictions(IEnumerable<CodeInstruction> instructions) =>
+    Rewrite(instructions, "GetAshlandsHeight", null,
+      (OpCodes.Ldc_R8, DefaultLengthRestriction, Length),
+      (OpCodes.Ldc_R8, DefaultWidthRestriction, Width));
+
+  public static bool DisableGap(ref double __result)
+  {
+    __result = 1d;
+    return false;
+  }
+
+  // Finds every constant first, so a new value can't be mistaken for a later search.
+  private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, string name, double? wobble, params (OpCode Code, object Old, object New)[] edits)
+  {
+    var matcher = new CodeMatcher(instructions);
+    var found = new List<(int Position, object Value)>();
+    foreach (var (code, old, replacement) in edits)
+    {
+      matcher.Start().MatchForward(false, new CodeMatch(code, old));
+      if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the constant {old}.");
+      else found.Add((matcher.Pos, replacement));
+    }
+    if (wobble != null && !Same(wobble.Value, VanillaWobble))
+    {
+      // The wobble is the 100 that scales the world angle.
+      matcher.Start().MatchForward(false, new CodeMatch(OpCodes.Call, WorldAngle));
+      if (!matcher.IsInvalid) matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, VanillaWobble));
+      if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the wobble constant.");
+      else found.Add((matcher.Pos, wobble.Value));
+    }
+    foreach (var (position, value) in found)
+      matcher.Start().Advance(position).SetOperandAndAdvance(value);
+    return matcher.InstructionEnumeration();
+  }
+}
