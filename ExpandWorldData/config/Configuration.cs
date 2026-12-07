@@ -94,11 +94,13 @@ public partial class Configuration
   public static ConfigEntry<string> configDeepNorthRadius;
   public static ConfigEntry<string> configDeepNorthOffset;
   public static ConfigEntry<string> configDeepNorthWobble;
+  public static ConfigEntry<string> configDeepNorthFrequency;
   public static ConfigEntry<string> configAshlandsRadius;
   public static ConfigEntry<string> configAshlandsOffset;
   public static ConfigEntry<string> configAshlandsWobble;
-  public static Common.PoleFraction DeepNorthFraction => new(ConfigWrapper.Floats[configDeepNorthRadius], ConfigWrapper.Floats[configDeepNorthOffset], ConfigWrapper.Floats[configDeepNorthWobble]);
-  public static Common.PoleFraction AshlandsFraction => new(ConfigWrapper.Floats[configAshlandsRadius], ConfigWrapper.Floats[configAshlandsOffset], ConfigWrapper.Floats[configAshlandsWobble]);
+  public static ConfigEntry<string> configAshlandsFrequency;
+  public static Common.PoleFraction DeepNorthFraction => new(ConfigWrapper.Floats[configDeepNorthRadius], ConfigWrapper.Floats[configDeepNorthOffset], ConfigWrapper.Floats[configDeepNorthWobble], ConfigWrapper.Floats[configDeepNorthFrequency]);
+  public static Common.PoleFraction AshlandsFraction => new(ConfigWrapper.Floats[configAshlandsRadius], ConfigWrapper.Floats[configAshlandsOffset], ConfigWrapper.Floats[configAshlandsWobble], ConfigWrapper.Floats[configAshlandsFrequency]);
 
 
   public static CustomSyncedValue<string> valueBiomeData;
@@ -247,12 +249,15 @@ public partial class Configuration
     configFixPoleShaders = wrapper.Bind(section, "Fix pole shaders", true, false, "When enabled, the snow and other effects follow the pole rings.");
     configFixPoleShadersWater = wrapper.Bind(section, "Fix pole shaders (water)", false, false, "When enabled, the water shader is also patched. Experimental.");
     const string ringInfo = " Multiplied by the world radius.";
+    const string frequencyInfo = "How many times the border wiggles around the world. Rounded to a whole number. The shaders only follow this on Direct3D.";
     configDeepNorthRadius = wrapper.BindFloat(section, "Deep North radius", 1.2f, true, "Distance from the ring center to the Deep North border." + ringInfo);
     configDeepNorthOffset = wrapper.BindFloat(section, "Deep North offset", 0.4f, true, "Distance from the world center to the ring center (south)." + ringInfo);
     configDeepNorthWobble = wrapper.BindFloat(section, "Deep North wobble", 0.01f, true, "How much the Deep North border wiggles." + ringInfo);
+    configDeepNorthFrequency = wrapper.BindFloat(section, "Deep North wobble frequency", 20f, true, frequencyInfo);
     configAshlandsRadius = wrapper.BindFloat(section, "Ashlands radius", 1.2f, true, "Distance from the ring center to the Ashlands border. The shaders use 12.5 meters less." + ringInfo);
     configAshlandsOffset = wrapper.BindFloat(section, "Ashlands offset", 0.4f, true, "Distance from the world center to the ring center (north)." + ringInfo);
     configAshlandsWobble = wrapper.BindFloat(section, "Ashlands wobble", 0.01f, true, "How much the Ashlands border wiggles." + ringInfo);
+    configAshlandsFrequency = wrapper.BindFloat(section, "Ashlands wobble frequency", 20f, true, frequencyInfo);
 
     section = ConfigMoves.EventSection;
     configMultipleEvents = wrapper.Bind(section, "Multiple events", false, false, "If enabled, multiple events can be active at the same time.");

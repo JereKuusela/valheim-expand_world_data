@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Common;
 using ExpandWorldData.Biome;
-using ExpandWorldData.Compatibility;
 using ExpandWorldData.Data;
 
 namespace ExpandWorldData.World;
@@ -63,6 +62,8 @@ public class WorldYaml
   public float? wiggleRectangleWidth;
   [DefaultValue("")]
   public string boiling = "";
+  [DefaultValue(false)]
+  public bool snow = false;
 }
 
 
@@ -126,6 +127,8 @@ public class WorldEntry
     wiggleRectangleLength = data.wiggleRectangleLength ?? Configuration.DistanceWiggleLength;
     wiggleRectangleWidth = data.wiggleRectangle ? data.wiggleRectangleWidth ?? Configuration.WiggleWidth : 0f;
 
+    snow = data.snow;
+
     if (minSector < 0f) minSector += 1f;
     if (maxSector > 1f) maxSector -= 1f;
   }
@@ -156,4 +159,5 @@ public class WorldEntry
   public float wiggleRectangleLength = 500f;
   public float wiggleRectangleWidth = 100f;
   public float boiling = 0f;
+  public bool snow = false;
 }

@@ -53,10 +53,17 @@ public static class PoleRingPatches
     Key = string.Join("|", Text(DeepNorth), Text(Ashlands), Gap.ToString("R", CultureInfo.InvariantCulture), Width.ToString("R", CultureInfo.InvariantCulture), Length.ToString("R", CultureInfo.InvariantCulture));
   }
 
-  private static PoleRing Scale(PoleRing ring, float stretch) => new(ring.Radius / stretch, ring.Offset / stretch, ring.Wobble / stretch);
+  private static PoleRing Scale(PoleRing ring, float stretch) => new(ring.Radius / stretch, ring.Offset / stretch, ring.Wobble / stretch, ring.Frequency);
   private static bool Same(double a, double b) => Math.Abs(a - b) < 1e-4;
-  private static bool Same(PoleRing a, PoleRing b) => Same(a.Radius, b.Radius) && Same(a.Offset, b.Offset) && Same(a.Wobble, b.Wobble);
-  private static string Text(PoleRing ring) => string.Join(",", ring.Radius.ToString("R", CultureInfo.InvariantCulture), ring.Offset.ToString("R", CultureInfo.InvariantCulture), ring.Wobble.ToString("R", CultureInfo.InvariantCulture));
+  private static bool Same(PoleRing a, PoleRing b) => Same(a.Radius, b.Radius) && Same(a.Offset, b.Offset) && Same(a.Wobble, b.Wobble) && Same(a.Frequency, b.Frequency);
+  private static string Text(PoleRing ring) => string.Join(",", ring.Radius.ToString("R", CultureInfo.InvariantCulture), ring.Offset.ToString("R", CultureInfo.InvariantCulture), ring.Wobble.ToString("R", CultureInfo.InvariantCulture), ring.Frequency.ToString("R", CultureInfo.InvariantCulture));
+
+  // Same as the game's WorldAngle, but with the frequency of the pole.
+  public static float AngleDeepNorth(float wx, float wy) => Angle(wx, wy, DeepNorth.Frequency);
+  public static float AngleAshlands(float wx, float wy) => Angle(wx, wy, Ashlands.Frequency);
+  private static float Angle(float wx, float wy, double frequency) => (float)Math.Sin((float)((double)(float)Math.Atan2(wx, wy) * frequency));
+  private static readonly MethodInfo DeepNorthAngle = AccessTools.Method(typeof(PoleRingPatches), nameof(AngleDeepNorth));
+  private static readonly MethodInfo AshlandsAngle = AccessTools.Method(typeof(PoleRingPatches), nameof(AngleAshlands));
 
   // The game reads these static fields (readonly, so reflection is needed) for the Ashlands ring.
   public static void UpdateAshlandsLimits(bool vanilla)
@@ -68,30 +75,30 @@ public static class PoleRingPatches
   }
 
   public static IEnumerable<CodeInstruction> IsDeepnorth(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "IsDeepnorth", DeepNorth.Wobble,
+    Rewrite(instructions, "IsDeepnorth", DeepNorth, DeepNorthAngle,
       (OpCodes.Ldc_R8, 4000.0, DeepNorth.Offset),
       (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius));
 
   public static IEnumerable<CodeInstruction> DeepNorthWaveFade(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "DeepNorthWaveFade", DeepNorth.Wobble,
+    Rewrite(instructions, "DeepNorthWaveFade", DeepNorth, DeepNorthAngle,
       (OpCodes.Ldc_R4, 4000f, (float)DeepNorth.Offset),
       (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius));
 
   public static IEnumerable<CodeInstruction> CreateDeepNorthGap(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "CreateDeepNorthGap", DeepNorth.Wobble,
+    Rewrite(instructions, "CreateDeepNorthGap", DeepNorth, DeepNorthAngle,
       (OpCodes.Ldc_R4, 4000f, (float)DeepNorth.Offset),
       (OpCodes.Ldc_R8, 12000.0, DeepNorth.Radius),
       (OpCodes.Ldc_R8, VanillaGap, Gap));
 
   public static IEnumerable<CodeInstruction> CreateAshlandsGap(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "CreateAshlandsGap", Ashlands.Wobble,
+    Rewrite(instructions, "CreateAshlandsGap", Ashlands, AshlandsAngle,
       (OpCodes.Ldc_R8, VanillaGap, Gap));
 
   public static IEnumerable<CodeInstruction> AshlandsWobble(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "Ashlands ring", Ashlands.Wobble);
+    Rewrite(instructions, "Ashlands ring", Ashlands, AshlandsAngle);
 
   public static IEnumerable<CodeInstruction> GetAshlandsHeightRestrictions(IEnumerable<CodeInstruction> instructions) =>
-    Rewrite(instructions, "GetAshlandsHeight", null,
+    Rewrite(instructions, "GetAshlandsHeight", null, null,
       (OpCodes.Ldc_R8, DefaultLengthRestriction, Length),
       (OpCodes.Ldc_R8, DefaultWidthRestriction, Width));
 
@@ -102,7 +109,7 @@ public static class PoleRingPatches
   }
 
   // Finds every constant first, so a new value can't be mistaken for a later search.
-  private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, string name, double? wobble, params (OpCode Code, object Old, object New)[] edits)
+  private static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, string name, PoleRing? ring, MethodInfo? angle, params (OpCode Code, object Old, object New)[] edits)
   {
     var matcher = new CodeMatcher(instructions);
     var found = new List<(int Position, object Value)>();
@@ -112,13 +119,24 @@ public static class PoleRingPatches
       if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the constant {old}.");
       else found.Add((matcher.Pos, replacement));
     }
-    if (wobble != null && !Same(wobble.Value, VanillaWobble))
+    var wobble = ring?.Wobble;
+    var frequency = ring != null && angle != null && !Same(ring.Value.Frequency, PoleRings.VanillaFrequency);
+    if ((wobble != null && !Same(wobble.Value, VanillaWobble)) || frequency)
     {
-      // The wobble is the 100 that scales the world angle.
       matcher.Start().MatchForward(false, new CodeMatch(OpCodes.Call, WorldAngle));
-      if (!matcher.IsInvalid) matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, VanillaWobble));
-      if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the wobble constant.");
-      else found.Add((matcher.Pos, wobble.Value));
+      if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the world angle.");
+      else
+      {
+        var call = matcher.Pos;
+        // The wobble is the 100 that scales the world angle.
+        if (wobble != null && !Same(wobble.Value, VanillaWobble))
+        {
+          matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, VanillaWobble));
+          if (matcher.IsInvalid) Log.Warning($"{name}: failed to find the wobble constant.");
+          else found.Add((matcher.Pos, wobble.Value));
+        }
+        if (frequency) found.Add((call, angle!));
+      }
     }
     foreach (var (position, value) in found)
       matcher.Start().Advance(position).SetOperandAndAdvance(value);

@@ -189,7 +189,7 @@ public static class GlslPatcher
       if (RingEnd.IsMatch(lines[i])) ends.Add(i);
     if (ends.Count == 0)
     {
-      if (Array.Exists(lines, l => RadiusLiteral.IsMatch(l))) throw new PoleShaderException("A ring radius is in a GLSL program without a known ring statement.");
+      if (Array.Exists(lines, RadiusLiteral.IsMatch)) throw new PoleShaderException("A ring radius is in a GLSL program without a known ring statement.");
       return stats;
     }
     var changed = false;
@@ -232,14 +232,14 @@ public static class GlslPatcher
   private static double Value(string literal, bool negative, PoleRings rings, out bool radius)
   {
     radius = literal == "12000.0" || literal == "11987.5";
-    switch (literal)
+    return literal switch
     {
-      case "12000.0": return rings.DeepNorth.Radius;
-      case "11987.5": return rings.Ashlands.Radius - PoleLiterals.AshlandsShaderMargin;
-      case "4000.0": return negative ? -rings.Ashlands.Offset : rings.DeepNorth.Offset;
-      case "4000.5": return rings.DeepNorth.Offset + PoleLiterals.Half(rings.DeepNorth);
-      default: return rings.DeepNorth.Offset - PoleLiterals.Half(rings.DeepNorth);
-    }
+      "12000.0" => rings.DeepNorth.Radius,
+      "11987.5" => rings.Ashlands.Radius - PoleLiterals.AshlandsShaderMargin,
+      "4000.0" => negative ? -rings.Ashlands.Offset : rings.DeepNorth.Offset,
+      "4000.5" => rings.DeepNorth.Offset + PoleLiterals.Half(rings.DeepNorth),
+      _ => rings.DeepNorth.Offset - PoleLiterals.Half(rings.DeepNorth),
+    };
   }
 
   // The most precise float literal that fits the width, padded with spaces.

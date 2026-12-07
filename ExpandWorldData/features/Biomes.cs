@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
-using ExpandWorldData.Compatibility;
 using ExpandWorldData.Biome;
 using ExpandWorldData.Territory;
 using ExpandWorldData.World;
@@ -154,6 +153,8 @@ public class BiomeCalculator
   public static List<WorldEntry>? BiomeData = null;
   public static List<WorldEntry>? TerritoryData = null;
   public static List<WorldEntry>? AltBiomeData = null;
+  public static List<WorldEntry>? SnowData = null;
+  public static bool HasSnowData => SnowData != null && SnowData.Count > 0;
   public static bool HasAltBiomeData => AltBiomeData != null && AltBiomeData.Count > 0;
   public static bool CheckAngles = false;
   public static Dictionary<Heightmap.Biome, float> Offsets = [];
@@ -163,6 +164,7 @@ public class BiomeCalculator
     BiomeData = [.. data.Where(item => item.biome != Heightmap.Biome.None)];
     TerritoryData = [.. data.Where(item => item.territory != "")];
     AltBiomeData = [.. data.Where(item => item.altBiomes.Length > 0)];
+    SnowData = [.. data.Where(item => item.snow)];
   }
 
   private static float GetOffset(WorldGenerator obj, Heightmap.Biome biome)

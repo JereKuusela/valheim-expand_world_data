@@ -60,6 +60,8 @@ Each entry in the file adds a new rule. When determining the biome, territory an
     - With a rectangle, the effect increases from the rectangle edges.
     - This can be modified by using a numeric value instead of `true`.
     - For example `0.5` would make the effect increase over 600 meters while `2.0` would make the effect increase over 150 meters.
+- snow (default: `false`): If true, the entry's circle (`centerX`, `centerY`, `maxDistance`) is covered with the snow effect of persistent events.
+  - Only the circle (`centerX`, `centerY`, `maxDistance`) is used. Minimum distance, sectors and rectangles are ignored.
 
 Note: The world edge is always ocean. This is currently hardcoded.
 

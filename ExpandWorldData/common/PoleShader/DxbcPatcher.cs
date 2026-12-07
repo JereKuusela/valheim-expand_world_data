@@ -13,6 +13,7 @@ public sealed class DxbcPatchStats
   public int Radii;
   public int Offsets;
   public int Wobbles;
+  public int Frequencies;
 }
 
 // Rewrites the ring literals in Direct3D 11/12 shader programs (shader platform 4).
@@ -22,7 +23,10 @@ public static class DxbcPatcher
   private const uint ImmediateVector = 0x4002;
   private const int MaxRadii = 16;
   private const int MaxOffsets = 32;
+  // The frequency is loaded well before the radius of its ring.
+  private const int FrequencyRange = 60;
   private static readonly uint Wobble = PoleLiterals.Bits(100f);
+  private static readonly uint VanillaFrequency = PoleLiterals.Bits((float)PoleRings.VanillaFrequency);
 
   private static uint Bits(float value) => PoleLiterals.Bits(value);
 
@@ -36,6 +40,9 @@ public static class DxbcPatcher
       [PoleLiterals.DeepNorthRadius] = Bits((float)rings.DeepNorth.Wobble),
       [PoleLiterals.AshlandsRadius] = Bits((float)rings.Ashlands.Wobble),
     };
+    var frequencies = new Dictionary<uint, uint>();
+    if (Bits((float)rings.DeepNorth.Frequency) != VanillaFrequency) frequencies[PoleLiterals.DeepNorthRadius] = Bits((float)rings.DeepNorth.Frequency);
+    if (Bits((float)rings.Ashlands.Frequency) != VanillaFrequency) frequencies[PoleLiterals.AshlandsRadius] = Bits((float)rings.Ashlands.Frequency);
     for (var i = 0; i + 36 <= data.Length; i++)
     {
       if (data[i] != 'D' || data[i + 1] != 'X' || data[i + 2] != 'B' || data[i + 3] != 'C') continue;
@@ -56,7 +63,7 @@ public static class DxbcPatcher
         var fourCc = ReadInt(data, i + offset);
         // "SHDR" and "SHEX".
         if (fourCc != 0x52444853 && fourCc != 0x58454853) continue;
-        changed |= PatchTokens(data, i + offset + 8, size / 4, map, wobbles, stats, ref seenRadii, ref seenOffsets);
+        changed |= PatchTokens(data, i + offset + 8, size / 4, map, wobbles, frequencies, stats, ref seenRadii, ref seenOffsets);
       }
       // The offsets only occur next to a radius; a lone one means the shader changed.
       if (seenOffsets > 0 && seenRadii == 0)
@@ -74,9 +81,10 @@ public static class DxbcPatcher
   }
 
   // Every aligned occurrence in the token stream is a ring literal. The wobble is only touched when it directly precedes a radius.
-  private static bool PatchTokens(byte[] data, int start, int count, Dictionary<uint, uint> map, Dictionary<uint, uint> wobbles, DxbcPatchStats stats, ref int seenRadii, ref int seenOffsets)
+  private static bool PatchTokens(byte[] data, int start, int count, Dictionary<uint, uint> map, Dictionary<uint, uint> wobbles, Dictionary<uint, uint> frequencies, DxbcPatchStats stats, ref int seenRadii, ref int seenOffsets)
   {
     var changed = false;
+    var claimed = new HashSet<int>();
     for (var t = 0; t < count; t++)
     {
       var position = start + 4 * t;
@@ -101,6 +109,7 @@ public static class DxbcPatcher
           stats.Wobbles++;
           changed = true;
         }
+        if (frequencies.TryGetValue(value, out var frequency)) changed |= PatchFrequency(data, start, count, t, value, frequency, claimed, stats);
       }
       else seenOffsets++;
       if (isRadius) stats.Radii++;
@@ -110,6 +119,33 @@ public static class DxbcPatcher
       changed = true;
     }
     return changed;
+  }
+
+  // The frequency is the nearest unclaimed 20 before the radius, as a scalar or as two lanes of a vector (the form follows the radius).
+  private static bool PatchFrequency(byte[] data, int start, int count, int t, uint radius, uint frequency, HashSet<int> claimed, DxbcPatchStats stats)
+  {
+    uint At(int n) => ReadUInt(data, start + 4 * n);
+    var scalar = t >= 1 && At(t - 1) == ImmediateScalar;
+    var vector = !scalar && t >= 3 && t + 1 < count && At(t - 3) == ImmediateVector && At(t + 1) == radius;
+    // The second lane of a vector radius is handled with the first.
+    if (!scalar && !vector) return false;
+    for (var k = t - 2; k >= Math.Max(1, t - FrequencyRange); k--)
+    {
+      if (scalar && At(k) == VanillaFrequency && At(k - 1) == ImmediateScalar && claimed.Add(k))
+      {
+        WriteUInt(data, start + 4 * k, frequency);
+        stats.Frequencies++;
+        return true;
+      }
+      if (vector && k + 4 < t && At(k) == ImmediateVector && At(k + 1) == 0 && At(k + 2) == 0 && At(k + 3) == VanillaFrequency && At(k + 4) == VanillaFrequency && claimed.Add(k + 3))
+      {
+        WriteUInt(data, start + 4 * (k + 3), frequency);
+        WriteUInt(data, start + 4 * (k + 4), frequency);
+        stats.Frequencies += 2;
+        return true;
+      }
+    }
+    throw new PoleShaderException($"A ring radius has no wobble frequency before it at token {t}; the shader format changed.");
   }
 
   private static int ReadInt(byte[] data, int position) => BitConverter.ToInt32(data, position);

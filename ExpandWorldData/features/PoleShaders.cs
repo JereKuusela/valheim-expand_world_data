@@ -6,7 +6,7 @@ namespace ExpandWorldData.Features;
 
 public static class PoleShaders
 {
-  private static (float, float, float, float, float, float, float, bool) Last = (-1f, 0f, 0f, 0f, 0f, 0f, 0f, false);
+  private static (float, float, float, float, float, float, float, float, float, bool) Last = (-1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, false);
   private static bool Enabled = false;
   private static bool Water = false;
   private static bool Blocked = false;
@@ -21,7 +21,7 @@ public static class PoleShaders
       var deepNorth = Configuration.DeepNorthFraction;
       var ashlands = Configuration.AshlandsFraction;
       var swap = Configuration.SwapPoles;
-      var current = (WorldInfo.Radius, deepNorth.Radius, deepNorth.Offset, deepNorth.Wobble, ashlands.Radius, ashlands.Offset, ashlands.Wobble, swap);
+      var current = (WorldInfo.Radius, deepNorth.Radius, deepNorth.Offset, deepNorth.Wobble, deepNorth.Frequency, ashlands.Radius, ashlands.Offset, ashlands.Wobble, ashlands.Frequency, swap);
       if (Last != current || Enabled != Configuration.FixPoleShaders || Water != Configuration.FixPoleShadersWater || Blocked != blocked)
       {
         Last = current;

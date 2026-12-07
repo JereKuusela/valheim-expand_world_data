@@ -1,7 +1,6 @@
 // Shared code: keep identical in EWD and EWS (common/). Sync changes to both.
 #nullable enable
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -40,7 +39,8 @@ public static class PoleShaderSwap
   private static float NextSweep;
   private static bool? Supported;
   private static int Platform;
-  private static readonly ConcurrentQueue<(string Message, bool Warning)> Messages = new();
+  // Set by the build thread and logged on the main thread.
+  private static volatile string? PatchMessage;
   private static readonly Dictionary<string, Shader> Copies = [];
   private static readonly HashSet<int> CopyIds = [];
   // Copies stay alive after an unload and materials can still hold them, so they are never forgotten.
@@ -66,10 +66,11 @@ public static class PoleShaderSwap
   // Call every frame from the main thread. Without a world the materials are restored.
   public static void Tick(bool inWorld)
   {
-    while (Messages.TryDequeue(out var message))
+    var message = PatchMessage;
+    if (message != null)
     {
-      if (message.Warning) Log.Warning(message.Message);
-      else Log.Info(message.Message);
+      PatchMessage = null;
+      Log.Info(message);
     }
     var key = Key;
     if (key == null || !inWorld || !IsSupported())
@@ -147,8 +148,6 @@ public static class PoleShaderSwap
       _ => 0,
     };
     Supported = Platform != 0;
-    if (!Supported.Value && type != GraphicsDeviceType.Null)
-      Log.Warning($"Pole shaders: the graphics API {type} is not supported. The game's shaders are used.");
     return Supported.Value;
   }
 
@@ -164,15 +163,16 @@ public static class PoleShaderSwap
     Worker = new Thread(() =>
     {
       List<string> files;
+      var seconds = 0.0;
       try
       {
-        files = PoleShaderCache.Build(bundles, cache, rings, water, platform, version, (message, warning) => Messages.Enqueue((message, warning)));
+        files = PoleShaderCache.Build(bundles, cache, rings, water, platform, version, out seconds);
       }
-      catch (Exception e)
+      catch (Exception)
       {
-        Messages.Enqueue(($"Pole shaders: {e.Message}", true));
         files = [];
       }
+      if (seconds > 0) PatchMessage = $"Pole shaders: patched in {seconds:0.0} s.";
       BuiltKey = key;
       Built = files;
     })
@@ -189,31 +189,21 @@ public static class PoleShaderSwap
     foreach (var file in files)
     {
       var bundle = AssetBundle.LoadFromFile(file);
-      if (bundle == null)
-      {
-        Log.Warning($"Pole shaders: failed to load {Path.GetFileName(file)}.");
-        continue;
-      }
+      if (bundle == null) continue;
       Bundles.Add(bundle);
       foreach (var shader in bundle.LoadAllAssets<Shader>())
       {
         if (Array.IndexOf(Names, shader.name) < 0) continue;
-        if (!shader.isSupported)
-        {
-          Log.Warning($"Pole shaders: the patched {shader.name} is not supported by this graphics device. The game's shader is used.");
-          continue;
-        }
+        if (!shader.isSupported) continue;
         Copies[shader.name] = shader;
         CopyIds.Add(shader.GetInstanceID());
         AllCopyIds.Add(shader.GetInstanceID());
       }
     }
-    Log.Info($"Pole shaders: using {Copies.Count} patched shaders.");
   }
 
   private static void Sweep()
   {
-    var count = 0;
     foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
     {
       if (material == null) continue;
@@ -229,9 +219,7 @@ public static class PoleShaderSwap
       var original = OriginalOf(shader);
       if (original == null) continue;
       Replace(material, original, copy);
-      count++;
     }
-    if (count > 0) Log.Info($"Pole shaders: swapped {count} materials.");
   }
 
   private static void Replace(Material material, Shader original, Shader copy)
@@ -327,7 +315,6 @@ public static class PoleShaderSwap
   // Materials created from swapped ones (the terrain's per-chunk copies) hold a copy without having been swapped.
   private static void RestoreClones()
   {
-    var count = 0;
     foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
     {
       if (material == null) continue;
@@ -336,9 +323,7 @@ public static class PoleShaderSwap
       var original = GameShader(shader.name);
       if (original == null) continue;
       ChangeShader(material, original);
-      count++;
     }
-    if (count > 0) Log.Info($"Pole shaders: restored {count} cloned materials.");
   }
 
   // The loaded copies stay alive, because materials created from the swapped ones can still hold them.

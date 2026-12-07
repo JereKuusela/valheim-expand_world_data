@@ -24,18 +24,15 @@ public static class PoleShaderCache
   }
 
   // Returns the bundles that are ready to be loaded. Failures are remembered per mod version so they are not retried every time.
-  public static List<string> Build(string bundlesFolder, string cacheFolder, PoleRings rings, bool water, int platform, string version, Action<string, bool> log)
+  public static List<string> Build(string bundlesFolder, string cacheFolder, PoleRings rings, bool water, int platform, string version, out double patchSeconds)
   {
+    patchSeconds = 0;
     var files = new List<string>();
     var targets = PoleShaderTargets.All.Where(t => water || !t.Optional);
     foreach (var group in targets.GroupBy(t => t.Bundle))
     {
       var source = Path.Combine(bundlesFolder, group.Key);
-      if (!File.Exists(source))
-      {
-        log($"Pole shaders: bundle {group.Key} not found.", true);
-        continue;
-      }
+      if (!File.Exists(source)) continue;
       var output = FilePath(cacheFolder, group.Key, source, rings, water, platform);
       if (File.Exists(output))
       {
@@ -47,15 +44,13 @@ public static class PoleShaderCache
       try
       {
         var started = DateTime.UtcNow;
-        var result = ShaderBundlePatcher.Patch(source, output, rings, group.ToList(), platform);
-        var names = string.Join(", ", result.Shaders.Select(s => s.Key));
-        log($"Pole shaders: patched {names} in {(DateTime.UtcNow - started).TotalSeconds:0.0} s.", false);
+        ShaderBundlePatcher.Patch(source, output, rings, group.ToList(), platform);
+        patchSeconds += (DateTime.UtcNow - started).TotalSeconds;
         files.Add(output);
         Prune(cacheFolder, group.Key, output);
       }
       catch (Exception e)
       {
-        log($"Pole shaders: failed to patch bundle {group.Key} ({e.Message}). The game's shaders are used.", true);
         try
         {
           Directory.CreateDirectory(cacheFolder);

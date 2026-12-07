@@ -13,20 +13,12 @@ using LZ4ps;
 namespace Common;
 
 // A shader inside a game bundle, found through the bundle's asset container.
-public sealed class ShaderTarget
+public sealed class ShaderTarget(string bundle, string containerPath, string name, bool optional = false)
 {
-  public readonly string Bundle;
-  public readonly string ContainerPath;
-  public readonly string Name;
-  public readonly bool Optional;
-
-  public ShaderTarget(string bundle, string containerPath, string name, bool optional = false)
-  {
-    Bundle = bundle;
-    ContainerPath = containerPath;
-    Name = name;
-    Optional = optional;
-  }
+  public readonly string Bundle = bundle;
+  public readonly string ContainerPath = containerPath;
+  public readonly string Name = name;
+  public readonly bool Optional = optional;
 }
 
 // Shaders with the pole ring compiled in (SoftRef bundles of the game).
@@ -211,6 +203,7 @@ public static class ShaderBundlePatcher
           total.Radii += stats.Radii;
           total.Offsets += stats.Offsets;
           total.Wobbles += stats.Wobbles;
+          total.Frequencies += stats.Frequencies;
           if (stats.Containers > 0) stored = length == size ? data : LZ4Codec.Encode32HC(data, 0, data.Length);
         }
         offsets[p]["Array"][k].AsUInt = (uint)output.Length;
