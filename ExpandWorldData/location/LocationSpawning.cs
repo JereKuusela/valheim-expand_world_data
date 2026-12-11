@@ -345,8 +345,8 @@ public class HaveLocationInRange
   {
     if (rules == null || rules.Count == 0) return false;
 
-    var matched = new bool[rules.Count];
     var remaining = rules.Count;
+    var matched = remaining > 1 ? new bool[remaining] : null;
     foreach (var locationInstance in zs.m_locationInstances.Values)
     {
       var loc = locationInstance.m_location;
@@ -355,17 +355,16 @@ public class HaveLocationInRange
 
       for (var i = 0; i < rules.Count; i++)
       {
-        if (matched[i]) continue;
+        if (matched != null && matched[i]) continue;
         foreach (var rule in rules[i])
         {
           if (!LocationExtra.MatchesTarget(loc, rule.Item1)) continue;
           if (Vector3.Distance(locationInstance.m_position, p) >= rule.Item2) continue;
+          if (matched == null || --remaining == 0) return true;
           matched[i] = true;
-          remaining--;
           break;
         }
       }
-      if (remaining == 0) return true;
     }
     return false;
   }
