@@ -19,4 +19,5 @@ public static partial class BlueprintWatcher
 public static partial class BlueprintCache
 {
   static partial void OnParsed(Blueprint blueprint) => ExpandWorldData.Data.BlueprintManager.ApplySnapPieces(blueprint);
+  internal static Blueprint? GetLoaded(string name) => Loaded.TryGetValue(Normalize(name), out var blueprint) ? blueprint : null;
 }
