@@ -43,8 +43,9 @@ public static class PieceRequirementPatches
 
   private static void Apply(Piece piece, Data data, Vector3 pos)
   {
-    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return;
-    piece.m_resources = [.. data.drops.Where(d => d.item != null && DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new Piece.Requirement
+    var biomeAndArea = DropManager.GetBiomeAndArea(pos);
+    if (!DropManager.Matches(data.biomes, data.biomeAreas, biomeAndArea)) return;
+    piece.m_resources = [.. data.drops.Where(d => d.item != null && DropManager.Matches(d.biomes, d.biomeAreas, biomeAndArea)).Select(d => new Piece.Requirement
     {
       m_amount = Random.Range(d.minAmount, d.maxAmount + 1),
       m_resItem = d.item,
@@ -151,12 +152,13 @@ public static class DropTablePatches
 
   private static void Apply(DropTable dropTable, Data data, Vector3 pos)
   {
-    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return;
+    var biomeAndArea = DropManager.GetBiomeAndArea(pos);
+    if (!DropManager.Matches(data.biomes, data.biomeAreas, biomeAndArea)) return;
     dropTable.m_dropChance = data.chance;
     dropTable.m_oneOfEach = data.oneOfEach;
     dropTable.m_dropMax = data.maxAmount;
     dropTable.m_dropMin = data.minAmount;
-    dropTable.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new DropTable.DropData
+    dropTable.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, biomeAndArea)).Select(d => new DropTable.DropData
     {
       m_dontScale = d.dontScale,
       m_item = d.obj,
