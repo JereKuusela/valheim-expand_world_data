@@ -44,12 +44,14 @@ public partial class Terrain
   {
     if (radius == 0f) return;
     var max = hm.m_width + 1;
+    if (max <= 2) return;
+    var origin = hm.transform.position;
     // Never return edges as they overlap with other zones.
     for (int x = 1; x < max - 1; x++)
     {
       for (int z = 1; z < max - 1; z++)
       {
-        var nodePos = VertexToWorld(hm, x, z);
+        var nodePos = VertexToWorld(hm, origin, x, z);
         var distance = Utils.DistanceXZ(centerPos, nodePos);
         if (distance > radius) continue;
         nodes.Add(new()
@@ -63,11 +65,13 @@ public partial class Terrain
   private static void GetPaintNodes(List<TerrainNode> nodes, Heightmap hm, Vector3 centerPos, float radius)
   {
     var max = hm.m_width;
+    if (max <= 0) return;
+    var origin = hm.transform.position;
     for (int x = 0; x < max; x++)
     {
       for (int z = 0; z < max; z++)
       {
-        var nodePos = VertexToWorld(hm, x, z);
+        var nodePos = VertexToWorld(hm, origin, x, z);
         // Painting is applied from the corner of the node, not the center.
         nodePos.x += 0.5f;
         nodePos.z += 0.5f;
@@ -82,9 +86,8 @@ public partial class Terrain
     }
   }
 
-  private static Vector3 VertexToWorld(Heightmap hmap, int x, int y)
+  private static Vector3 VertexToWorld(Heightmap hmap, Vector3 vector, int x, int y)
   {
-    var vector = hmap.transform.position;
     vector.x += (x - hmap.m_width / 2 + 0.5f) * hmap.m_scale;
     vector.z += (y - hmap.m_width / 2 + 0.5f) * hmap.m_scale;
     return vector;
