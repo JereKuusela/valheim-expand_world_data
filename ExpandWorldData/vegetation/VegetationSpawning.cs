@@ -42,11 +42,6 @@ public class VegetationSpawning
     if (!Extra.TryGetValue(CurrentVegetation, out var extra)) return data;
     return DataHelper.Merge(extra.data, data);
   }
-  private static DataEntry? DataOverride()
-  {
-    if (!Extra.TryGetValue(CurrentVegetation, out var extra)) return null;
-    return extra.data;
-  }
 
   private static string PrefabOverride(string prefab)
   {
@@ -58,7 +53,7 @@ public class VegetationSpawning
       clearAreas.Add(new(pos, extra.clearRadius));
     if (Prefabs.TryGetValue(CurrentVegetation, out var prefabs))
       prefab = prefabs[Random.Range(0, prefabs.Count)];
-    return DataManager.Instantiate(prefab, pos, rot, DataOverride());
+    return DataManager.Instantiate(prefab, pos, rot, extra?.data);
   }
   static GameObject InstantiateBlueprint(GameObject prefab, Vector3 position, Quaternion rotation, List<ZoneSystem.ClearArea> clearAreas)
   {
