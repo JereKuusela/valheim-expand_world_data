@@ -40,7 +40,7 @@ public class EnvironmentBox
     var pos = __instance.transform.position;
     var zone = ZoneSystem.GetZone(pos);
     var center = ZoneSystem.GetZonePos(zone) with { y = pos.y };
-    var colliders = __instance.GetComponentsInChildren<Room>().SelectMany(room => room.GetComponentsInChildren<BoxCollider>()).ToList();
+    var colliders = __instance.GetComponentsInChildren<Room>().SelectMany(room => room.GetComponentsInChildren<BoxCollider>());
     Bounds bounds = new()
     {
       center = center,
