@@ -176,22 +176,19 @@ public class BiomeCalculator
   // Remember to update the legacy version too.
   public static Heightmap.Biome Get(WorldGenerator obj, float wx, float wy)
   {
-    var angle = Mathf.Atan2(wx, wy);
-    return GetEntry(obj, GetBiomeData(), wx, wy, angle)?.biome ?? Heightmap.Biome.Ocean;
+    return GetEntry(obj, GetBiomeData(), wx, wy, out _)?.biome ?? Heightmap.Biome.Ocean;
   }
   public static WorldEntry? GetTerritoryEntry(WorldGenerator wg, float wx, float wy)
   {
     if (TerritoryData == null || TerritoryData.Count == 0)
       return null;
-    var angle = Mathf.Atan2(wx, wy);
-    return GetEntry(wg, TerritoryData, wx, wy, angle);
+    return GetEntry(wg, TerritoryData, wx, wy, out _);
   }
   public static WorldEntry? GetAltBiomeEntry(WorldGenerator wg, float wx, float wy)
   {
     if (AltBiomeData == null || AltBiomeData.Count == 0)
       return null;
-    var angle = Mathf.Atan2(wx, wy);
-    return GetEntry(wg, AltBiomeData, wx, wy, angle);
+    return GetEntry(wg, AltBiomeData, wx, wy, out _);
   }
   public static TerritoryData? GetTerritory(float wx, float wy)
   {
@@ -205,13 +202,13 @@ public class BiomeCalculator
   // But biome generation is performance critical so trying to keep it simple.
   public static Heightmap.Biome GetLegacy(WorldGenerator obj, float wx, float wy)
   {
-    var worldAngle = Mathf.Atan2(wx, wy);
     var data = GetBiomeData();
     var sx = wx * WorldInfo.Stretch;
     var sy = wy * WorldInfo.Stretch;
     var magnitude = new Vector2(sx, sy).magnitude;
     if (magnitude > WorldInfo.TotalRadius)
       return Heightmap.Biome.Ocean;
+    var worldAngle = Mathf.Atan2(wx, wy);
     var altitude = Helper.BaseHeightToAltitude(obj.GetBaseHeight(wx, wy, false));
     var baseAngle = 0f;
     if (CheckAngles)
@@ -259,12 +256,11 @@ public class BiomeCalculator
   }
 
   public static bool IsBoiling(WorldGenerator obj, float wx, float wy) =>
-    GetEntry(obj, GetBiomeData(), wx, wy, Mathf.Atan2(wx, wy))?.boiling > 0f;
+    GetEntry(obj, GetBiomeData(), wx, wy, out _)?.boiling > 0f;
 
   public static float GetBoiling(WorldGenerator obj, float wx, float wy)
   {
-    var angle = Mathf.Atan2(wx, wy);
-    var item = GetEntry(obj, GetBiomeData(), wx, wy, angle);
+    var item = GetEntry(obj, GetBiomeData(), wx, wy, out var angle);
     if (item == null || item.boiling <= 0f) return -1f;
     var sx = wx * WorldInfo.Stretch;
     var sy = wy * WorldInfo.Stretch;
@@ -300,13 +296,17 @@ public class BiomeCalculator
     return Mathf.Min(limitX - Mathf.Abs(lx), limitY - Mathf.Abs(ly));
   }
 
-  private static WorldEntry? GetEntry(WorldGenerator obj, List<WorldEntry> data, float wx, float wy, float worldAngle)
+  private static WorldEntry? GetEntry(WorldGenerator obj, List<WorldEntry> data, float wx, float wy, out float worldAngle)
   {
     var sx = wx * WorldInfo.Stretch;
     var sy = wy * WorldInfo.Stretch;
     var magnitude = new Vector2(sx, sy).magnitude;
     if (magnitude > WorldInfo.TotalRadius)
+    {
+      worldAngle = 0f;
       return null;
+    }
+    worldAngle = Mathf.Atan2(wx, wy);
     var altitude = Helper.BaseHeightToAltitude(obj.GetBaseHeight(wx, wy, false));
     var baseAngle = 0f;
     if (CheckAngles)
