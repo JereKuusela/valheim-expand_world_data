@@ -547,14 +547,18 @@ public partial class Terrain
     }
   }
 
-  private static List<ZDO> FindCompilers(Vector2s zone) => [.. Helper.GetZDOs(zone).Where(zdo => zdo.GetPrefab() == TerrainHash)];
-
   private static ZDO? FindSingleCompiler(Vector2s zone)
   {
-    var compilers = FindCompilers(zone);
-    if (compilers.Count > 1)
-      throw new InvalidOperationException($"Zone {zone} contains {compilers.Count} TerrainCompiler ZDOs.");
-    var compiler = compilers.FirstOrDefault();
+    ZDO? compiler = null;
+    var count = 0;
+    foreach (var zdo in Helper.GetZDOs(zone)!)
+    {
+      if (zdo.GetPrefab() != TerrainHash) continue;
+      compiler = zdo;
+      count++;
+    }
+    if (count > 1)
+      throw new InvalidOperationException($"Zone {zone} contains {count} TerrainCompiler ZDOs.");
     if (compiler != null && Utils.DistanceXZ(compiler.GetPosition(), ZoneSystem.GetZonePos(zone)) > 1f)
       throw new InvalidOperationException($"TerrainCompiler ZDO at zone {zone} is not near the expected zone center.");
     return compiler;
@@ -574,10 +578,8 @@ public partial class Terrain
   private static ZDO FindCompiler(Heightmap hm, Vector3 pos)
   {
     var zone = ZoneSystem.GetZone(pos);
-    var tc = FindCompilers(zone).FirstOrDefault();
-    if (tc == null)
-      return hm.GetAndCreateTerrainCompiler().m_nview.GetZDO();
-    return tc;
+    return Helper.GetZDOs(zone)!.Find(zdo => zdo.GetPrefab() == TerrainHash)
+      ?? hm.GetAndCreateTerrainCompiler().m_nview.GetZDO();
   }
 
   public static void Level(Heightmap hm, TerrainFakeData data, Vector3 pos, float radius, float border)
