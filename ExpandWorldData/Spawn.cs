@@ -250,6 +250,7 @@ public class Create
 
   public static DataEntry? GetData(Dictionary<string, List<Tuple<float, DataEntry?>>> data, string prefab)
   {
+    if (data.Count == 0) return null;
     DataEntry? result = null;
     if (data.TryGetValue("all", out var d))
       result = DataHelper.Merge(result, RandomizeData(d));
