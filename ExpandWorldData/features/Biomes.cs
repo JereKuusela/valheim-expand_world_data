@@ -251,8 +251,11 @@ public class BiomeCalculator
           if (!angleOk) continue;
         }
       }
-      var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
-      if (item.amount < 1f && Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) < 1 - item.amount) continue;
+      if (item.amount < 1f)
+      {
+        var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
+        if (Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) < 1 - item.amount) continue;
+      }
       return item.biome;
     }
     return Heightmap.Biome.Ocean;
@@ -347,8 +350,11 @@ public class BiomeCalculator
           if (!angleOk) continue;
         }
       }
-      var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
-      if (item.amount < 1f && Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) <= 1 - item.amount) continue;
+      if (item.amount < 1f)
+      {
+        var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
+        if (Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) <= 1 - item.amount) continue;
+      }
       return item;
     }
     return null;
