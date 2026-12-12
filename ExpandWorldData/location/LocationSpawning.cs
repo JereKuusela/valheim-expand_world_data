@@ -344,6 +344,12 @@ public class HaveLocationInRange
   private static bool InRange(ZoneSystem zs, Vector3 p, List<List<System.Tuple<string, float>>>? rules)
   {
     if (rules == null || rules.Count == 0) return false;
+    var maxDistance = float.NegativeInfinity;
+    foreach (var row in rules)
+      foreach (var rule in row)
+        maxDistance = System.Math.Max(maxDistance, rule.Item2);
+    var zonesPerSide = 2 * maxDistance / ZoneSystem.c_ZoneSize + 2;
+    var checkDistanceFirst = zonesPerSide * zonesPerSide < zs.m_locationInstances.Count / 2f;
 
     var matched = new bool[rules.Count];
     var remaining = rules.Count;
@@ -352,6 +358,7 @@ public class HaveLocationInRange
       var loc = locationInstance.m_location;
       if (loc == null)
         continue;
+      if (checkDistanceFirst && Vector3.Distance(locationInstance.m_position, p) >= maxDistance) continue;
 
       for (var i = 0; i < rules.Count; i++)
       {
