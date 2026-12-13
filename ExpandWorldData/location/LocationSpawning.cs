@@ -341,14 +341,47 @@ public class HaveLocationInRange
     return rules;
   }
 
+  private static int GetZoneSpan(Vector3 p, List<List<System.Tuple<string, float>>> rules, int locationCount)
+  {
+    var radius = 0f;
+    foreach (var row in rules)
+      foreach (var rule in row)
+      {
+        if (float.IsNaN(rule.Item2)) return 0;
+        radius = Mathf.Max(radius, rule.Item2);
+      }
+
+    const float edge = ZoneSystem.c_ZoneSize * (short.MaxValue - 2);
+    if (!(radius > 0f && Mathf.Abs(p.x) + radius < edge && Mathf.Abs(p.z) + radius < edge)
+        || float.IsNaN(p.y) || float.IsInfinity(p.y))
+      return 0;
+
+    var span = Mathf.CeilToInt(radius / ZoneSystem.c_ZoneSize) + 1;
+    var side = 2L * span + 1;
+    return side * side < locationCount ? span : 0;
+  }
+
+  private static IEnumerable<ZoneSystem.LocationInstance> CandidatesInZones(ZoneSystem zs, Vector2s center, int span)
+  {
+    var locations = zs.m_locationInstances;
+    for (var x = center.x - span; x <= center.x + span; x++)
+      for (var y = center.y - span; y <= center.y + span; y++)
+        if (locations.TryGetValue(new(x, y), out var instance))
+          yield return instance;
+  }
+
   private static bool InRange(ZoneSystem zs, Vector3 p, List<List<System.Tuple<string, float>>>? rules)
   {
     if (rules == null || rules.Count == 0) return false;
 
     var matched = new bool[rules.Count];
     var remaining = rules.Count;
-    foreach (var locationInstance in zs.m_locationInstances.Values)
+    var span = GetZoneSpan(p, rules, zs.m_locationInstances.Count);
+    using var nearby = span > 0 ? CandidatesInZones(zs, ZoneSystem.GetZone(p), span).GetEnumerator() : null;
+    var locations = zs.m_locationInstances.Values.GetEnumerator();
+    while (nearby == null ? locations.MoveNext() : nearby.MoveNext())
     {
+      var locationInstance = nearby == null ? locations.Current : nearby.Current;
       var loc = locationInstance.m_location;
       if (loc == null)
         continue;
