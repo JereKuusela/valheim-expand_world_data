@@ -23,6 +23,7 @@ Command `ew_dungeons` can be used to list available rooms for each dungeon.
   - First custom theme has internal number 262144, with next one doubling each time.
 - maxRooms (default: `1`): Maximum amount of rooms. Only for Dungeon and CampRadial.
 - minRooms (default: `1`): Minimum amount of rooms. Only for Dungeon and CampRadial.
+  - For `CampRadial`, this is the minimum requested count. Terrain and collisions can leave fewer rooms.
 - minRequiredRooms (default: `1`): Minimum amount of rooms in the required list. Only for Dungeon and CampRadial.
 - requiredRooms: List of required rooms. Generator stops after required rooms and minimum amount of rooms are placed. Use command `ew_rooms` to print list of rooms.
 - roomLimits: Per-room limits for dungeon generation.
