@@ -40,7 +40,7 @@ public partial class Terrain
   }
   private static float CalculateSmooth(float smooth, float distance) => (1f - distance) >= smooth ? 1f : (1f - distance) / smooth;
 
-  private static void GetHeightNodes(List<TerrainNode> nodes, Heightmap hm, Vector3 centerPos, float radius)
+  private static void GetHeightNodes(List<(int Index, float Distance)> nodes, Heightmap hm, Vector3 centerPos, float radius)
   {
     if (radius == 0f) return;
     var max = hm.m_width + 1;
@@ -52,15 +52,11 @@ public partial class Terrain
         var nodePos = VertexToWorld(hm, x, z);
         var distance = Utils.DistanceXZ(centerPos, nodePos);
         if (distance > radius) continue;
-        nodes.Add(new()
-        {
-          Index = z * max + x,
-          Distance = distance / radius
-        });
+        nodes.Add((z * max + x, distance / radius));
       }
     }
   }
-  private static void GetPaintNodes(List<TerrainNode> nodes, Heightmap hm, Vector3 centerPos, float radius)
+  private static void GetPaintNodes(List<(int Index, float Distance)> nodes, Heightmap hm, Vector3 centerPos, float radius)
   {
     var max = hm.m_width;
     for (int x = 0; x < max; x++)
@@ -73,11 +69,7 @@ public partial class Terrain
         nodePos.z += 0.5f;
         var distance = Utils.DistanceXZ(centerPos, nodePos);
         if (distance > radius) continue;
-        nodes.Add(new()
-        {
-          Index = z * max + x,
-          Distance = distance / radius
-        });
+        nodes.Add((z * max + x, distance / radius));
       }
     }
   }
@@ -585,7 +577,7 @@ public partial class Terrain
     radius += border;
     if (radius == 0f) return;
     var smooth = border / radius;
-    List<TerrainNode> nodes = [];
+    List<(int Index, float Distance)> nodes = [];
     GetHeightNodes(nodes, hm, pos, radius);
     void action(int index, float distance)
     {
@@ -599,7 +591,7 @@ public partial class Terrain
     radius += border;
     if (radius == 0f) return;
     var smooth = border / radius;
-    List<TerrainNode> nodes = [];
+    List<(int Index, float Distance)> nodes = [];
     Color color = ParsePaint(paint);
     GetPaintNodes(nodes, hm, pos, radius);
     void action(int index, float distance)
@@ -610,7 +602,7 @@ public partial class Terrain
     DoOperation(nodes, pos, radius, action);
   }
 
-  private static void DoOperation(List<TerrainNode> nodes, Vector3 pos, float radius, Operation action)
+  private static void DoOperation(List<(int Index, float Distance)> nodes, Vector3 pos, float radius, Operation action)
   {
     foreach (var node in nodes)
       action(node.Index, node.Distance);
