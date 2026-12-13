@@ -40,51 +40,46 @@ public partial class Terrain
   }
   private static float CalculateSmooth(float smooth, float distance) => (1f - distance) >= smooth ? 1f : (1f - distance) / smooth;
 
-  private static void GetHeightNodes(List<TerrainNode> nodes, Heightmap hm, Vector3 centerPos, float radius)
+  private static void GetHeightNodes(List<(int Index, float Distance)> nodes, Heightmap hm, Vector3 centerPos, float radius)
   {
     if (radius == 0f) return;
     var max = hm.m_width + 1;
+    if (max <= 2) return;
+    var origin = hm.transform.position;
     // Never return edges as they overlap with other zones.
     for (int x = 1; x < max - 1; x++)
     {
       for (int z = 1; z < max - 1; z++)
       {
-        var nodePos = VertexToWorld(hm, x, z);
+        var nodePos = VertexToWorld(hm, origin, x, z);
         var distance = Utils.DistanceXZ(centerPos, nodePos);
         if (distance > radius) continue;
-        nodes.Add(new()
-        {
-          Index = z * max + x,
-          Distance = distance / radius
-        });
+        nodes.Add((z * max + x, distance / radius));
       }
     }
   }
-  private static void GetPaintNodes(List<TerrainNode> nodes, Heightmap hm, Vector3 centerPos, float radius)
+  private static void GetPaintNodes(List<(int Index, float Distance)> nodes, Heightmap hm, Vector3 centerPos, float radius)
   {
     var max = hm.m_width;
+    if (max <= 0) return;
+    var origin = hm.transform.position;
     for (int x = 0; x < max; x++)
     {
       for (int z = 0; z < max; z++)
       {
-        var nodePos = VertexToWorld(hm, x, z);
+        var nodePos = VertexToWorld(hm, origin, x, z);
         // Painting is applied from the corner of the node, not the center.
         nodePos.x += 0.5f;
         nodePos.z += 0.5f;
         var distance = Utils.DistanceXZ(centerPos, nodePos);
         if (distance > radius) continue;
-        nodes.Add(new()
-        {
-          Index = z * max + x,
-          Distance = distance / radius
-        });
+        nodes.Add((z * max + x, distance / radius));
       }
     }
   }
 
-  private static Vector3 VertexToWorld(Heightmap hmap, int x, int y)
+  private static Vector3 VertexToWorld(Heightmap hmap, Vector3 vector, int x, int y)
   {
-    var vector = hmap.transform.position;
     vector.x += (x - hmap.m_width / 2 + 0.5f) * hmap.m_scale;
     vector.z += (y - hmap.m_width / 2 + 0.5f) * hmap.m_scale;
     return vector;
@@ -547,14 +542,18 @@ public partial class Terrain
     }
   }
 
-  private static List<ZDO> FindCompilers(Vector2s zone) => [.. Helper.GetZDOs(zone).Where(zdo => zdo.GetPrefab() == TerrainHash)];
-
   private static ZDO? FindSingleCompiler(Vector2s zone)
   {
-    var compilers = FindCompilers(zone);
-    if (compilers.Count > 1)
-      throw new InvalidOperationException($"Zone {zone} contains {compilers.Count} TerrainCompiler ZDOs.");
-    var compiler = compilers.FirstOrDefault();
+    ZDO? compiler = null;
+    var count = 0;
+    foreach (var zdo in Helper.GetZDOs(zone)!)
+    {
+      if (zdo.GetPrefab() != TerrainHash) continue;
+      compiler = zdo;
+      count++;
+    }
+    if (count > 1)
+      throw new InvalidOperationException($"Zone {zone} contains {count} TerrainCompiler ZDOs.");
     if (compiler != null && Utils.DistanceXZ(compiler.GetPosition(), ZoneSystem.GetZonePos(zone)) > 1f)
       throw new InvalidOperationException($"TerrainCompiler ZDO at zone {zone} is not near the expected zone center.");
     return compiler;
@@ -574,10 +573,8 @@ public partial class Terrain
   private static ZDO FindCompiler(Heightmap hm, Vector3 pos)
   {
     var zone = ZoneSystem.GetZone(pos);
-    var tc = FindCompilers(zone).FirstOrDefault();
-    if (tc == null)
-      return hm.GetAndCreateTerrainCompiler().m_nview.GetZDO();
-    return tc;
+    return Helper.GetZDOs(zone)!.Find(zdo => zdo.GetPrefab() == TerrainHash)
+      ?? hm.GetAndCreateTerrainCompiler().m_nview.GetZDO();
   }
 
   public static void Level(Heightmap hm, TerrainFakeData data, Vector3 pos, float radius, float border)
@@ -585,7 +582,7 @@ public partial class Terrain
     radius += border;
     if (radius == 0f) return;
     var smooth = border / radius;
-    List<TerrainNode> nodes = [];
+    List<(int Index, float Distance)> nodes = [];
     GetHeightNodes(nodes, hm, pos, radius);
     void action(int index, float distance)
     {
@@ -599,7 +596,7 @@ public partial class Terrain
     radius += border;
     if (radius == 0f) return;
     var smooth = border / radius;
-    List<TerrainNode> nodes = [];
+    List<(int Index, float Distance)> nodes = [];
     Color color = ParsePaint(paint);
     GetPaintNodes(nodes, hm, pos, radius);
     void action(int index, float distance)
@@ -610,7 +607,7 @@ public partial class Terrain
     DoOperation(nodes, pos, radius, action);
   }
 
-  private static void DoOperation(List<TerrainNode> nodes, Vector3 pos, float radius, Operation action)
+  private static void DoOperation(List<(int Index, float Distance)> nodes, Vector3 pos, float radius, Operation action)
   {
     foreach (var node in nodes)
       action(node.Index, node.Distance);

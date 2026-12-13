@@ -9,16 +9,18 @@ namespace ExpandWorldData.Drop;
 public static class CharacterDropPatches
 {
   // Character drops know their parent object so single patch can handle all cases.
-  internal static void CharacterDropGenerateDropList(CharacterDrop __instance)
+  internal static bool CharacterDropGenerateDropList(CharacterDrop __instance, ref List<KeyValuePair<GameObject, int>> __result)
   {
-    if (!DropManager.TryGetData(__instance.m_character.m_nview, out var data)) return;
-    Apply(__instance, data, __instance.transform.position);
-  }
+    if (!DropManager.TryGetData(__instance.m_character.m_nview, out var data)) return true;
+    var pos = __instance.transform.position;
+    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return true;
+    if (data.chance < 1f && (data.chance <= 0f || Random.value > data.chance))
+    {
+      __result = [];
+      return false;
+    }
 
-  private static void Apply(CharacterDrop drop, Data data, Vector3 pos)
-  {
-    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return;
-    drop.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new CharacterDrop.Drop
+    __instance.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new CharacterDrop.Drop
     {
       m_prefab = d.obj,
       m_chance = d.chance,
@@ -29,6 +31,7 @@ public static class CharacterDropPatches
       m_levelMultiplier = d.levelMultiplier,
       m_levelMultiplierNotAmount = d.levelOnlyChance,
     })];
+    return true;
   }
 }
 
@@ -43,8 +46,9 @@ public static class PieceRequirementPatches
 
   private static void Apply(Piece piece, Data data, Vector3 pos)
   {
-    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return;
-    piece.m_resources = [.. data.drops.Where(d => d.item != null && DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new Piece.Requirement
+    var biomeAndArea = DropManager.GetBiomeAndArea(pos);
+    if (!DropManager.Matches(data.biomes, data.biomeAreas, biomeAndArea)) return;
+    piece.m_resources = [.. data.drops.Where(d => d.item != null && DropManager.Matches(d.biomes, d.biomeAreas, biomeAndArea)).Select(d => new Piece.Requirement
     {
       m_amount = Random.Range(d.minAmount, d.maxAmount + 1),
       m_resItem = d.item,
@@ -151,12 +155,13 @@ public static class DropTablePatches
 
   private static void Apply(DropTable dropTable, Data data, Vector3 pos)
   {
-    if (!DropManager.Matches(data.biomes, data.biomeAreas, pos)) return;
+    var biomeAndArea = DropManager.GetBiomeAndArea(pos);
+    if (!DropManager.Matches(data.biomes, data.biomeAreas, biomeAndArea)) return;
     dropTable.m_dropChance = data.chance;
     dropTable.m_oneOfEach = data.oneOfEach;
     dropTable.m_dropMax = data.maxAmount;
     dropTable.m_dropMin = data.minAmount;
-    dropTable.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, pos)).Select(d => new DropTable.DropData
+    dropTable.m_drops = [.. data.drops.Where(d => DropManager.Matches(d.biomes, d.biomeAreas, biomeAndArea)).Select(d => new DropTable.DropData
     {
       m_dontScale = d.dontScale,
       m_item = d.obj,

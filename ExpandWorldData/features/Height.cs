@@ -60,30 +60,29 @@ public class BiomeHeight
     else if (__state == Heightmap.Biome.Mistlands && __state != biome)
       __instance.GetMistlandsHeight(wx, wy, out mask);
 
-    if (BiomeManager.TryGetData(__state, out var data))
+    var hasBiomeData = BiomeManager.TryGetData(__state, out var data);
+    if (hasBiomeData && data.lavaAmount != 1f)
     {
-      if (data.lavaAmount != 1f)
-      {
-        // Biome seed wouldn't make sense because then lava intensity would match the biome shape.
-        var seed = data.GetLavaSeed();
-        var lava = Mathf.PerlinNoise(seed + wx * data.lavaStretch, seed + wy * data.lavaStretch);
-        if (lava > data.lavaAmount)
-          mask.a = 0;
-        else
-          mask.a = lava / data.lavaAmount;
-        __result -= mask.a;
-      }
+      // Biome seed wouldn't make sense because then lava intensity would match the biome shape.
+      var seed = data.GetLavaSeed();
+      var lava = Mathf.PerlinNoise(seed + wx * data.lavaStretch, seed + wy * data.lavaStretch);
+      if (lava > data.lavaAmount)
+        mask.a = 0;
+      else
+        mask.a = lava / data.lavaAmount;
+      __result -= mask.a;
     }
 
     var territoryEntry = BiomeCalculator.GetTerritoryEntry(__instance, wx, wy);
-    if (territoryEntry != null && TerritoryManager.TryGetData(territoryEntry.territory, out var territoryColorData) && territoryColorData.colorTerrain.HasValue)
-      mask = territoryColorData.colorTerrain.Value;
+    var territory = territoryEntry != null && TerritoryManager.TryGetData(territoryEntry.territory, out var territoryData) ? territoryData : null;
+    if (territory?.colorTerrain is { } terrainColor)
+      mask = terrainColor;
 
     __result -= WorldInfo.WaterLevel;
-    if (BiomeManager.TryGetData(__state, out data))
+    if (hasBiomeData)
       __result = ApplyHeight(__result, data);
 
-    if (territoryEntry != null && TerritoryManager.TryGetData(territoryEntry.territory, out var territory))
+    if (territory != null)
       __result = ApplyHeight(__result, territory);
 
     __result += WorldInfo.WaterLevel;

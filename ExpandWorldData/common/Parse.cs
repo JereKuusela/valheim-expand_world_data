@@ -195,7 +195,13 @@ public static class Parse
     kvp = Kvp(str, separator);
     return kvp.Value != "";
   }
-  public static string[] SplitWithEmpty(string arg, char split = ',') => [.. arg.Split(split).Select(s => s.Trim())];
+  public static string[] SplitWithEmpty(string arg, char split = ',')
+  {
+    var parts = arg.Split(split);
+    for (var i = 0; i < parts.Length; i++)
+      parts[i] = parts[i].Trim();
+    return parts;
+  }
   public static string[] SplitWithEscape(string arg, char separator = ',')
   {
     var parts = new List<string>();
@@ -225,7 +231,11 @@ public static class Parse
     }
     return [.. parts];
   }
-  public static string Name(string arg) => arg.Split(':')[0];
+  public static string Name(string arg)
+  {
+    var separator = arg.IndexOf(':');
+    return separator < 0 ? arg : arg.Substring(0, separator);
+  }
   public static Vector3 VectorXZY(string arg) => VectorXZY(arg, Vector3.zero);
   public static Vector3 VectorXZY(string arg, Vector3 defaultValue)
   {

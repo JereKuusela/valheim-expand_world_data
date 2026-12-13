@@ -126,7 +126,7 @@ public class VegetationExtra
   public bool IsDistanceOk(Vector3 pos)
   {
     if (distance == null) return true;
-    var d = Vector3.Distance(pos, center ?? Vector3.zero);
+    var d = Vector2.Distance(new(pos.x, pos.z), center ?? Vector2.zero);
     if (distance.Max == 0f) return distance.Min <= d;
     return distance.Min <= d && d <= distance.Max;
   }

@@ -171,14 +171,10 @@ public class LocationObjectDataAndSwap
     // If the player teleports to the location, location placement would also run the client spawning.
     if (mode == ZoneSystem.SpawnMode.Client) return;
 
-    var isBluePrint = BlueprintManager.Has(location.m_prefab.name);
-    Blueprint? blueprint = null;
-    if (isBluePrint && BlueprintManager.TryGet(location.m_prefab.name, out var loadedBlueprint))
-      blueprint = loadedBlueprint;
+    var blueprint = BlueprintCache.GetLoaded(Parse.Name(location.m_prefab.name));
     // Paint-only snapshots still need the existing implicit blueprint level.
     // Only captured height data replaces that default terrain operation.
-    var hasTerrainHeight = blueprint?.TerrainHeight?.HasValues == true;
-    var useDefaultBlueprintLeveling = isBluePrint && !hasTerrainHeight;
+    var useDefaultBlueprintLeveling = blueprint != null && blueprint.TerrainHeight?.HasValues != true;
     if (LocationExtra.TryGetData(location, out var data))
     {
       WearNTear.m_randomInitialDamage = data.randomDamage == "true" || data.randomDamage == "all";
@@ -298,10 +294,7 @@ public class CreateLocalZones
 
     foreach (var kvp in __instance.m_locationInstances)
     {
-      var loc = kvp.Value.m_location;
-      if (loc == null) continue;
-      if (!LocationExtra.TryGetData(loc, out var data)) continue;
-      if (!data.pregenerate) continue;
+      if (!LocationExtra.TryGet(kvp.Value.m_location, out var extra) || !extra.Data.pregenerate) continue;
       // Vanilla returns true if poke is successful (doesn't fully make sense but it is what it is).
       if (__instance.PokeLocalZone(kvp.Key))
         return true;
@@ -345,19 +338,21 @@ public class HaveLocationInRange
   {
     if (rules == null || rules.Count == 0) return false;
     var locations = zs.m_locationInstances;
-    var radius = 0f;
+    var maxDistance = float.NegativeInfinity;
     foreach (var row in rules)
       foreach (var rule in row)
-        radius = System.Math.Max(radius, rule.Item2);
+        maxDistance = System.Math.Max(maxDistance, rule.Item2);
+    var zonesPerSide = 2 * maxDistance / ZoneSystem.c_ZoneSize + 2;
+    var checkDistanceFirst = zonesPerSide * zonesPerSide < locations.Count / 2f;
     // Keep zone probes local even when the world has many registered locations.
-    var span = radius > 0f && radius <= 8 * ZoneSystem.c_ZoneSize ? Mathf.CeilToInt(radius / ZoneSystem.c_ZoneSize) + 1 : 0;
+    var span = maxDistance > 0f && maxDistance <= 8 * ZoneSystem.c_ZoneSize ? Mathf.CeilToInt(maxDistance / ZoneSystem.c_ZoneSize) + 1 : 0;
     var side = 2 * span + 1;
     const float edge = ZoneSystem.c_ZoneSize * (short.MaxValue - 2);
     if (span == 0 || side * side > locations.Count / 8
-      || !(Mathf.Abs(p.x) + radius < edge && Mathf.Abs(p.z) + radius < edge && Mathf.Abs(p.y) <= float.MaxValue))
-      return Matches(locations.Values.GetEnumerator(), p, rules);
+      || !(Mathf.Abs(p.x) + maxDistance < edge && Mathf.Abs(p.z) + maxDistance < edge && Mathf.Abs(p.y) <= float.MaxValue))
+      return Matches(locations.Values.GetEnumerator(), p, rules, checkDistanceFirst, maxDistance);
     using var nearby = CandidatesInZones(locations, ZoneSystem.GetZone(p), span);
-    return Matches(nearby, p, rules);
+    return Matches(nearby, p, rules, checkDistanceFirst, maxDistance);
   }
 
   private static IEnumerator<ZoneSystem.LocationInstance> CandidatesInZones(Dictionary<Vector2s, ZoneSystem.LocationInstance> locations, Vector2s center, int span)
@@ -368,30 +363,41 @@ public class HaveLocationInRange
           yield return location;
   }
 
-  private static bool Matches<T>(T locations, Vector3 p, List<List<System.Tuple<string, float>>> rules) where T : IEnumerator<ZoneSystem.LocationInstance>
+  private static bool Matches<T>(T locations, Vector3 p, List<List<System.Tuple<string, float>>> rules, bool checkDistanceFirst, float maxDistance) where T : IEnumerator<ZoneSystem.LocationInstance>
   {
-    var matched = new bool[rules.Count];
     var remaining = rules.Count;
+    var matched = remaining > 1 ? new bool[remaining] : null;
     while (locations.MoveNext())
     {
       var locationInstance = locations.Current;
       var loc = locationInstance.m_location;
       if (loc == null)
         continue;
+      if (checkDistanceFirst && Vector3.Distance(locationInstance.m_position, p) >= maxDistance) continue;
 
+      var name = loc.m_prefab.name;
+      HashSet<string>? groups = null;
+      var checkedGroups = false;
       for (var i = 0; i < rules.Count; i++)
       {
-        if (matched[i]) continue;
+        if (matched != null && matched[i]) continue;
         foreach (var rule in rules[i])
         {
-          if (!LocationExtra.MatchesTarget(loc, rule.Item1)) continue;
+          if (name != rule.Item1)
+          {
+            if (!checkedGroups)
+            {
+              checkedGroups = true;
+              groups = LocationExtra.TryGet(loc, out var extra) ? extra.Groups : null;
+            }
+            if (groups?.Contains(rule.Item1) != true) continue;
+          }
           if (Vector3.Distance(locationInstance.m_position, p) >= rule.Item2) continue;
+          if (matched == null || --remaining == 0) return true;
           matched[i] = true;
-          remaining--;
           break;
         }
       }
-      if (remaining == 0) return true;
     }
     return false;
   }

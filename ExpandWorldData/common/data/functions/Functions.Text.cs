@@ -34,18 +34,21 @@ public partial class Functions
 
   private string HandleMid(string value, string defaultValue)
   {
-    var parts = value.Split(Separator);
-    if (parts.Length < 3) return defaultValue;
-
-    var text = parts[0];
-    if (!Parse.TryInt(parts[1], out var startNum) || !Parse.TryInt(parts[2], out var numChars))
+    var textLength = value.IndexOf(Separator);
+    if (textLength < 0) return defaultValue;
+    var startField = textLength + 1;
+    var separator = value.IndexOf(Separator, startField);
+    if (separator < 0 || !Parse.TryInt(value.Substring(startField, separator - startField), out var startNum))
       return defaultValue;
 
-    if (text.Length == 0 || startNum >= text.Length || numChars <= 0)
-      return "";
+    var countField = separator + 1;
+    var end = value.IndexOf(Separator, countField);
+    if (!Parse.TryInt(value.Substring(countField, (end < 0 ? value.Length : end) - countField), out var numChars))
+      return defaultValue;
 
-    var endPos = Math.Min(startNum + numChars, text.Length);
-    return text.Substring(startNum, endPos - startNum);
+    if (textLength == 0 || startNum >= textLength || numChars <= 0) return "";
+    if (startNum < 0) return defaultValue;
+    return value.Substring(startNum, Math.Min(numChars, textLength - startNum));
   }
 
   private string HandleProper(string value, string defaultValue)
@@ -65,16 +68,24 @@ public partial class Functions
 
   private string HandleSearch(string value, string defaultValue)
   {
-    var parts = value.Split(Separator);
-    if (parts.Length < 2) return defaultValue;
+    var separator = value.IndexOf(Separator);
+    if (separator < 0) return defaultValue;
 
-    var findText = parts[0];
-    var withinText = parts[1];
-    var startNum = parts.Length >= 3 ? Parse.Int(parts[2], 0) : 0;
+    var start = separator + 1;
+    var end = value.IndexOf(Separator, start);
+    var length = (end < 0 ? value.Length : end) - start;
+    var startNum = 0;
+    if (end >= 0)
+    {
+      var extra = value.IndexOf(Separator, end + 1);
+      startNum = Parse.Int(value.Substring(end + 1, (extra < 0 ? value.Length : extra) - end - 1), 0);
+    }
+    if (startNum >= length) return defaultValue;
 
-    if (startNum >= withinText.Length) return defaultValue;
-
-    var index = withinText.IndexOf(findText, startNum, StringComparison.OrdinalIgnoreCase);
-    return index >= 0 ? index.ToString() : defaultValue;
+    var findText = value.Substring(0, separator);
+    var index = startNum < 0
+      ? value.IndexOf(findText, startNum, StringComparison.OrdinalIgnoreCase)
+      : value.IndexOf(findText, start + startNum, length - startNum, StringComparison.OrdinalIgnoreCase);
+    return index >= 0 ? (index - start).ToString() : defaultValue;
   }
 }

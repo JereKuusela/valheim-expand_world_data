@@ -11,22 +11,37 @@ namespace Data;
 
 public partial class Functions
 {
+  private static readonly char[] MathArgumentSeparators = [Separator];
+
   private string HandleMin(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
-    return values.Min(v => Parse.Float(v, float.MaxValue)).ToString(CultureInfo.InvariantCulture);
+    var result = Parse.Float(values[0], float.MaxValue);
+    for (var i = 1; i < values.Length; i++)
+    {
+      var candidate = Parse.Float(values[i], float.MaxValue);
+      if (candidate < result) result = candidate;
+      else if (float.IsNaN(candidate)) return candidate.ToString(CultureInfo.InvariantCulture);
+    }
+    return result.ToString(CultureInfo.InvariantCulture);
   }
   private string HandleMax(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
-    return values.Max(v => Parse.Float(v, float.MinValue)).ToString(CultureInfo.InvariantCulture);
+    var result = Parse.Float(values[0], float.MinValue);
+    for (var i = 1; i < values.Length; i++)
+    {
+      var candidate = Parse.Float(values[i], float.MinValue);
+      if (candidate > result || float.IsNaN(result)) result = candidate;
+    }
+    return result.ToString(CultureInfo.InvariantCulture);
   }
 
   private string HandleIter(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length < 4) return defaultValue;
     var operation = values[0];
     if (!Parse.TryInt(values[1], out var minI)) return defaultValue;
@@ -37,7 +52,7 @@ public partial class Functions
 
   private string HandleIter2(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length < 6) return defaultValue;
     var operation = values[0];
     if (!Parse.TryInt(values[1], out var minI)) return defaultValue;
@@ -148,7 +163,7 @@ public partial class Functions
 
   private string HandleAdd(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     if (TryGetStrictVectorOperands(values, out var strictVectors))
@@ -172,7 +187,7 @@ public partial class Functions
 
   private string HandleSub(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     if (TryGetStrictVectorOperands(values, out var strictVectors))
@@ -196,7 +211,7 @@ public partial class Functions
 
   private string HandleMul(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     if (TryGetStrictVectorOperands(values, out var strictVectors))
@@ -228,7 +243,7 @@ public partial class Functions
 
   private string HandleDiv(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     if (TryGetStrictVectorOperands(values, out var strictVectors))
@@ -263,7 +278,7 @@ public partial class Functions
 
   private string HandleMod(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     float result = Parse.Float(values[0], 0f);
@@ -278,7 +293,7 @@ public partial class Functions
 
   private string HandleAddLong(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     long result = 0L;
@@ -291,7 +306,7 @@ public partial class Functions
 
   private string HandleSubLong(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     long result = Parse.Long(values[0], 0L);
@@ -304,7 +319,7 @@ public partial class Functions
 
   private string HandleMulLong(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     long result = 1L;
@@ -317,7 +332,7 @@ public partial class Functions
 
   private string HandleDivLong(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     long result = Parse.Long(values[0], 0L);
@@ -332,7 +347,7 @@ public partial class Functions
 
   private string HandleModLong(string value, string defaultValue)
   {
-    var values = value.Split(Separator);
+    var values = value.Split(MathArgumentSeparators);
     if (values.Length == 0) return defaultValue;
 
     long result = Parse.Long(values[0], 0L);

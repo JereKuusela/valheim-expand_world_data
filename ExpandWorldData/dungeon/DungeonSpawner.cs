@@ -13,6 +13,8 @@ namespace ExpandWorldData.Dungeon;
 [HarmonyPatch(typeof(DungeonGenerator))]
 public class Spawner
 {
+  private static bool trackSpawnedObjects;
+
   ///<summary>Implements object data and swapping from location data.</summary>
   static GameObject CustomObject(GameObject prefab, Vector3 pos, Quaternion rot)
   {
@@ -26,6 +28,7 @@ public class Spawner
 
   static GameObject TrackerWrapper(GameObject obj)
   {
+    if (!trackSpawnedObjects) return obj;
     var view = obj.GetComponent<ZNetView>();
     if (view && view.GetZDO().IsValid())
       DungeonObjects.SpawnedObjects.Add(view.GetZDO().m_uid);
@@ -77,6 +80,8 @@ public class Spawner
     var dungeonName = LocationExtra.GetDungeonName(LocationSpawning.CurrentLocation, __instance);
     Override(__instance, dungeonName);
     DungeonObjects.CurrentDungeon = dungeonName;
+    trackSpawnedObjects = DungeonObjects.Generators.TryGetValue(dungeonName, out var generator)
+      && generator.m_maxRetries > 1 && generator.m_roomLimits.Any(entry => entry.Value.min > 0);
     DungeonObjects.RetryCount = 0;
     DungeonObjects.SpawnedObjects.Clear();
     roomCounts.Clear();
@@ -138,15 +143,14 @@ public class Spawner
   static readonly Dictionary<string, int> roomCounts = [];
   static void TrackRoomCOunt(DungeonDB.RoomData roomData)
   {
-    if (!roomCounts.TryGetValue(roomData.m_prefab.name, out var count))
-      count = 0;
-    count += 1;
-    roomCounts[roomData.m_prefab.name] = count;
+    if (!DungeonObjects.Generators.TryGetValue(DungeonObjects.CurrentDungeon, out var gen) || gen.m_roomLimits.Count == 0) return;
+    var name = roomData.m_prefab.name;
+    if (!gen.m_roomLimits.TryGetValue(name, out var limit)) return;
 
-    if (!DungeonObjects.Generators.TryGetValue(DungeonObjects.CurrentDungeon, out var gen)) return;
-    if (!gen.m_roomLimits.TryGetValue(roomData.m_prefab.name, out var limit)) return;
+    roomCounts.TryGetValue(name, out var count);
+    roomCounts[name] = ++count;
     if (limit.max <= 0 || count < limit.max) return;
-    DungeonGenerator.m_availableRooms.RemoveAll(room => room.m_prefab.name == roomData.m_prefab.name);
+    DungeonGenerator.m_availableRooms.RemoveAll(room => room.m_prefab.name == name);
   }
 
 
@@ -154,13 +158,12 @@ public class Spawner
   static void GenerateEnd()
   {
     DungeonObjects.CurrentDungeon = "";
+    trackSpawnedObjects = false;
   }
   [HarmonyPatch(nameof(DungeonGenerator.GenerateRooms), typeof(ZoneSystem.SpawnMode)), HarmonyPostfix]
   static void GenerateRooms(DungeonGenerator __instance, ZoneSystem.SpawnMode mode)
   {
     if (!DungeonObjects.Generators.TryGetValue(DungeonObjects.CurrentDungeon, out var gen)) return;
-    var hasLimits = gen.m_roomLimits.Any(kvp => kvp.Value.min > 0);
-    if (!hasLimits) return;
     var missingRooms = gen.m_roomLimits.Any(kvp => kvp.Value.min > 0 && (!roomCounts.TryGetValue(kvp.Key, out var count) || count < kvp.Value.min));
     if (!missingRooms) return;
     DungeonObjects.RetryCount += 1;

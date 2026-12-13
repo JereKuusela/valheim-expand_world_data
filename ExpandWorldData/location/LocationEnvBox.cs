@@ -34,19 +34,31 @@ public class EnvironmentBox
     envZone.transform.localScale = size;
   }
 
-  [HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.Load)), HarmonyPostfix]
-  static void ScaleEnvironmentBox1(DungeonGenerator __instance)
+  [HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.Generate), typeof(int), typeof(ZoneSystem.SpawnMode)), HarmonyPostfix]
+  static void ScaleGeneratedDungeon(DungeonGenerator __instance, ZoneSystem.SpawnMode mode)
+  {
+    if (mode != ZoneSystem.SpawnMode.Ghost)
+      ScaleForPlacedRooms(__instance);
+  }
+
+  [HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.Spawn)), HarmonyPostfix]
+  static void ScaleForPlacedRooms(DungeonGenerator __instance)
   {
     var pos = __instance.transform.position;
     var zone = ZoneSystem.GetZone(pos);
     var center = ZoneSystem.GetZonePos(zone) with { y = pos.y };
-    var colliders = __instance.GetComponentsInChildren<Room>().SelectMany(room => room.GetComponentsInChildren<BoxCollider>()).ToList();
+    var colliders = __instance.GetComponentsInChildren<Room>().SelectMany(room => room.GetComponentsInChildren<BoxCollider>());
     Bounds bounds = new()
     {
       center = center,
     };
     foreach (var c in colliders)
-      bounds.Encapsulate(c.bounds);
+    {
+      var roomBounds = c.bounds;
+      if (roomBounds.size != Vector3.zero)
+        bounds.Encapsulate(roomBounds);
+    }
+    if (bounds.size == Vector3.zero) return;
     // Bounds doesn't keep the center point, so manually calculate the biggest size.
     var offset = bounds.center - center;
     var extents = Vector3.zero;

@@ -69,12 +69,14 @@ public class DropManager
   public static bool HasData => DataByHash.Count > 0;
   public static bool HasCustomData => DataByHash.Values.Any(d => d.logDataEntry != null || d.stumpDataEntry != null || d.drops.Any(e => e.dataEntry != null));
 
-  public static bool Matches(Heightmap.Biome biomes, Heightmap.BiomeArea areas, Vector3 pos)
-  {
-    var biome = WorldGenerator.instance.GetBiome(pos);
-    var area = WorldGenerator.instance.GetBiomeArea(pos);
-    return biomes.HasFlag(biome) && areas.HasFlag(area);
-  }
+  public static bool Matches(Heightmap.Biome biomes, Heightmap.BiomeArea areas, Vector3 pos) =>
+    Matches(biomes, areas, GetBiomeAndArea(pos));
+
+  internal static (Heightmap.Biome Biome, Heightmap.BiomeArea Area) GetBiomeAndArea(Vector3 pos) =>
+    (WorldGenerator.instance.GetBiome(pos), WorldGenerator.instance.GetBiomeArea(pos));
+
+  internal static bool Matches(Heightmap.Biome biomes, Heightmap.BiomeArea areas, (Heightmap.Biome Biome, Heightmap.BiomeArea Area) actual) =>
+    biomes.HasFlag(actual.Biome) && areas.HasFlag(actual.Area);
 
   public static void Add(Data data)
   {
