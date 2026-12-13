@@ -31,12 +31,12 @@ public class SpawnRequirementsReloadTests
     var oldRequirements = Loader.Requirements;
     var groups = (Dictionary<int, List<string>>)typeof(ValueGroups).GetField("Groups", StaticPrivate)!.GetValue(null)!;
     var defaults = (Dictionary<int, List<string>>)typeof(ValueGroups).GetField("DefaultGroups", StaticPrivate)!.GetValue(null)!;
-    var results = (Dictionary<string, List<int>>)typeof(PrefabHelper).GetField("ResultCache", StaticPrivate)!.GetValue(null)!;
+    var results = (Dictionary<(string, string), List<int>>)typeof(PrefabHelper).GetField("ResultCache", StaticPrivate)!.GetValue(null)!;
     var prefabs = typeof(PrefabHelper).GetField("PrefabCache", StaticPrivate)!;
     var oldPrefabs = prefabs.GetValue(null);
     var oldGroups = new Dictionary<int, List<string>>(groups);
     var oldDefaults = new Dictionary<int, List<string>>(defaults);
-    var oldResults = new Dictionary<string, List<int>>(results);
+    var oldResults = new Dictionary<(string, string), List<int>>(results);
     var loggerField = typeof(Log).GetField("Logger", StaticPrivate)!;
     var oldLogger = loggerField.GetValue(null);
     var root = Path.Combine(Path.GetTempPath(), "EwdSpawnRequirementsTests", Guid.NewGuid().ToString("N"));
