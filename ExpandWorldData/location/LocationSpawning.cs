@@ -356,12 +356,23 @@ public class HaveLocationInRange
         continue;
       if (checkDistanceFirst && Vector3.Distance(locationInstance.m_position, p) >= maxDistance) continue;
 
+      var name = loc.m_prefab.name;
+      HashSet<string>? groups = null;
+      var checkedGroups = false;
       for (var i = 0; i < rules.Count; i++)
       {
         if (matched != null && matched[i]) continue;
         foreach (var rule in rules[i])
         {
-          if (!LocationExtra.MatchesTarget(loc, rule.Item1)) continue;
+          if (name != rule.Item1)
+          {
+            if (!checkedGroups)
+            {
+              checkedGroups = true;
+              groups = LocationExtra.TryGet(loc, out var extra) ? extra.Groups : null;
+            }
+            if (groups?.Contains(rule.Item1) != true) continue;
+          }
           if (Vector3.Distance(locationInstance.m_position, p) >= rule.Item2) continue;
           if (matched == null || --remaining == 0) return true;
           matched[i] = true;
