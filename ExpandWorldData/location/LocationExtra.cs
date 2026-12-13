@@ -298,7 +298,7 @@ public class LocationExtraInfo
     if (data.objectData != null)
     {
       locationobjectData = Create.LoadData(data.objectData, fileName);
-      dungeonobjectData = Create.LoadData(data.objectData, fileName);
+      dungeonobjectData = locationobjectData.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToList());
     }
     if (data.locationObjectData != null)
     {
