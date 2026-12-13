@@ -171,14 +171,10 @@ public class LocationObjectDataAndSwap
     // If the player teleports to the location, location placement would also run the client spawning.
     if (mode == ZoneSystem.SpawnMode.Client) return;
 
-    var isBluePrint = BlueprintManager.Has(location.m_prefab.name);
-    Blueprint? blueprint = null;
-    if (isBluePrint && BlueprintManager.TryGet(location.m_prefab.name, out var loadedBlueprint))
-      blueprint = loadedBlueprint;
+    var blueprint = BlueprintCache.GetLoaded(Parse.Name(location.m_prefab.name));
     // Paint-only snapshots still need the existing implicit blueprint level.
     // Only captured height data replaces that default terrain operation.
-    var hasTerrainHeight = blueprint?.TerrainHeight?.HasValues == true;
-    var useDefaultBlueprintLeveling = isBluePrint && !hasTerrainHeight;
+    var useDefaultBlueprintLeveling = blueprint != null && blueprint.TerrainHeight?.HasValues != true;
     if (LocationExtra.TryGetData(location, out var data))
     {
       WearNTear.m_randomInitialDamage = data.randomDamage == "true" || data.randomDamage == "all";
