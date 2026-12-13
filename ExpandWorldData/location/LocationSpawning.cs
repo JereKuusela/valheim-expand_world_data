@@ -298,10 +298,7 @@ public class CreateLocalZones
 
     foreach (var kvp in __instance.m_locationInstances)
     {
-      var loc = kvp.Value.m_location;
-      if (loc == null) continue;
-      if (!LocationExtra.TryGetData(loc, out var data)) continue;
-      if (!data.pregenerate) continue;
+      if (!LocationExtra.TryGet(kvp.Value.m_location, out var extra) || !extra.Data.pregenerate) continue;
       // Vanilla returns true if poke is successful (doesn't fully make sense but it is what it is).
       if (__instance.PokeLocalZone(kvp.Key))
         return true;

@@ -56,7 +56,7 @@ internal static class InitialSpawnWait
         var zones = ZoneSystem.instance;
         if (!zones.LocationsGenerated) return true;
         if (zones.m_locationInstances.Any(zone => !zones.IsZoneGenerated(zone.Key)
-          && zone.Value.m_location is { } location && LocationExtra.TryGetData(location, out var data) && data.pregenerate))
+          && LocationExtra.TryGet(zone.Value.m_location, out var extra) && extra.Data.pregenerate))
         {
           Deadline = Time.realtimeSinceStartupAsDouble + minutes * 60d;
           Current = Stage.Generating;
