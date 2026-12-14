@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ExpandWorldData.Locations;
 
@@ -12,22 +13,16 @@ internal static class InitialSpawnWait
   private static double Deadline;
   private static double? DelayStarted;
   private static (HashSet<Vector2s>? Pending, int Total) Pregeneration;
+  private static (LoadingIndicator? Bar, float? DelayStart) Load;
 
-  internal static bool Pregenerating => Current == Stage.Generating;
-  internal static float PregenerationProgress =>
-    Pregeneration.Pending is { } pending ? 1f - (float)pending.Count / Pregeneration.Total : 0f;
-  internal static float? DelayProgress => DelayStarted is double start && Deadline > start
+  private static float? DelayProgress => DelayStarted is double start && Deadline > start
     ? Mathf.Clamp01((float)((Time.realtimeSinceStartupAsDouble - start) / (Deadline - start))) : null;
 
   internal static bool Enabled => (Configuration.ExtraLoadingDelay > 0f || (Configuration.LocationPregenerationWait > 0f
       && LocationManager.Customized && LocationExtra.ExtraInfo.Values.Any(extra => extra.Data.pregenerate)))
     && Helper.IsServer() && !ZNet.instance.IsDedicated();
 
-  internal static void Reset() => (Current, DelayStarted, Pregeneration) = (Stage.Initial, null, default);
-  internal static void ZoneGenerated(Vector2s zone)
-  {
-    if (Pregenerating) Pregeneration.Pending?.Remove(zone);
-  }
+  internal static void Reset() => (Current, DelayStarted, Pregeneration, Load) = (Stage.Initial, null, default, default);
 
   internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
     Transpilers.MethodReplacer(instructions,
@@ -98,5 +93,51 @@ internal static class InitialSpawnWait
     Current = Stage.SpawnArea;
     ZLog.LogWarning("EWD location pregeneration wait limit reached.");
     return false;
+  }
+
+  [HarmonyPatch]
+  private static class LoadingProgress
+  {
+    [HarmonyPostfix, HarmonyPatch(typeof(Hud), nameof(Hud.UpdateProgressIndicator))]
+    private static void Update(Hud __instance)
+    {
+      var game = Game.instance;
+      if (!game || !game.m_firstSpawn || game.IsShuttingDown() || !Helper.IsServer()) return;
+      var bar = __instance.m_loadingIndicator;
+      if (Load.Bar != bar) Load = default;
+      if (!Load.DelayStart.HasValue && DelayProgress.HasValue)
+        Load.DelayStart = Load.Bar == bar ? Progress() : 0f;
+      if (!ZoneSystem.instance.LocationsGenerated || Current == Stage.Generating || Load.DelayStart.HasValue) Load.Bar = bar;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(ZoneSystem), nameof(ZoneSystem.SetZoneGenerated), typeof(Vector2s))]
+    private static void ZoneGenerated(Vector2s __0)
+    {
+      if (Current == Stage.Generating) Pregeneration.Pending?.Remove(__0);
+    }
+
+    private static float Progress()
+    {
+      if (Load.DelayStart is float start && DelayProgress is float delay) return Mathf.Lerp(start, 0.99f, delay);
+      var zones = ZoneSystem.instance;
+      if (zones && !zones.LocationsGenerated) return 0.8f * Mathf.Clamp01(zones.GenerateLocationsProgress);
+      return Pregeneration.Pending is { } pending ? Mathf.Lerp(0.8f, 0.95f, 1f - (float)pending.Count / Pregeneration.Total) : 0.8f;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(LoadingIndicator), nameof(LoadingIndicator.LateUpdate))]
+    private static void Draw(LoadingIndicator __instance, bool ___m_show, Image ___m_progressIndicator, Image ___m_background,
+      Color ___m_progressIndicatorOriginalColor, Color ___m_backgroundOriginalColor, VisibilityFader ___m_progressVisibility)
+    {
+      if (Load.Bar != __instance) return;
+      var game = Game.instance;
+      var hud = Hud.instance;
+      var firstSpawn = game && game.m_firstSpawn;
+      var show = ___m_show && game && !game.IsShuttingDown() && hud && hud.m_loadingProgress.activeInHierarchy
+        && (firstSpawn || !game.WaitingForRespawn());
+      if (show) ___m_progressIndicator.fillAmount = firstSpawn ? Progress() : 1f;
+      else Load = default;
+      ___m_progressIndicator.color = show ? ___m_progressIndicatorOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_progressIndicatorOriginalColor);
+      ___m_background.color = show ? ___m_backgroundOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_backgroundOriginalColor);
+    }
   }
 }
