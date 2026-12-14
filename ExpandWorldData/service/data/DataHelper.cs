@@ -7,33 +7,39 @@ namespace Data;
 
 public class DataHelper
 {
-  public static GameObject GetSpawnPrefab(GameObject prefab, Vector3 position, DataEntry? data)
-  {
-    if (data?.Prefab == null || !prefab) return prefab!;
-    var name = Utils.GetPrefabName(prefab);
-    var replacement = data.GetPrefabOverride(new Functions(name, [], position), name.GetStableHashCode());
-    return replacement.HasValue ? ZNetScene.instance.GetPrefab(replacement.Value) : prefab;
-  }
+  // Creates the init ZDO and applies the data prefab override, so prefab may be replaced.
+  public static ZDO? Init(ref GameObject prefab, Vector3 pos, Quaternion rot, Vector3? scale, DataEntry? data)
+    => Init(ref prefab, pos, rot, scale, data, true);
 
+  // For prefabs that are instantiated by the game, so the prefab can't be replaced.
   public static ZDO? Init(GameObject obj, Vector3 pos, Quaternion rot, Vector3? scale, DataEntry? data)
+    => Init(ref obj, pos, rot, scale, data, false);
+
+  private static ZDO? Init(ref GameObject obj, Vector3 pos, Quaternion rot, Vector3? scale, DataEntry? data, bool allowSwap)
   {
     if (data == null && scale == null) return null;
-    if (!obj.TryGetComponent<ZNetView>(out var view)) return null;
-    var name = Utils.GetPrefabName(obj);
-    var prefab = name.GetStableHashCode();
+    if (!obj || !obj.TryGetComponent<ZNetView>(out var view)) return null;
+    var prefab = Utils.GetPrefabName(obj).GetStableHashCode();
     ZNetView.m_initZDO = ZDOMan.instance.CreateNewZDO(pos, prefab);
-    var f = data == null ? null : new ObjectFunctions(name, [], ZNetView.m_initZDO);
-    // View defaults are applied first so a Resolve()d entry can selectively override them.
-    ZNetView.m_initZDO.m_rotation = rot.eulerAngles;
-    ZNetView.m_initZDO.Type = view.m_type;
-    ZNetView.m_initZDO.Distant = view.m_distant;
-    ZNetView.m_initZDO.Persistent = view.m_persistent;
-    ZNetView.m_initZDO.SetPrefab(prefab);
-
+    // View defaults are applied first so a resolved entry can selectively override them.
+    ApplyView(ZNetView.m_initZDO, view, rot, prefab);
     if (data != null)
     {
+      ObjectFunctions f = new([], ZNetView.m_initZDO);
+      if (allowSwap && data.Prefab != null)
+      {
+        var replacement = data.GetPrefabOverride(f, prefab);
+        if (replacement.HasValue)
+        {
+          obj = ZNetScene.instance.GetPrefab(replacement.Value);
+          view = obj.GetComponent<ZNetView>();
+          prefab = replacement.Value;
+          ApplyView(ZNetView.m_initZDO, view, rot, prefab);
+        }
+      }
+
       ResolvedDataEntry resolved = new();
-      resolved.Load(data, f!, ZNetView.m_initZDO);
+      resolved.Load(data, f, ZNetView.m_initZDO);
       resolved.Write(ZNetView.m_initZDO);
     }
 
@@ -43,6 +49,14 @@ public class DataHelper
     // This is needed to trigger the ZDO sync.
     ZNetView.m_initZDO.IncreaseDataRevision();
     return ZNetView.m_initZDO;
+  }
+  private static void ApplyView(ZDO zdo, ZNetView view, Quaternion rot, int prefab)
+  {
+    zdo.m_rotation = rot.eulerAngles;
+    zdo.Type = view.m_type;
+    zdo.Distant = view.m_distant;
+    zdo.Persistent = view.m_persistent;
+    zdo.SetPrefab(prefab);
   }
   public static void CleanUp()
   {

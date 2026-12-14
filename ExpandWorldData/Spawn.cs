@@ -45,11 +45,11 @@ public class Create
 
   private static float GetGroundHeight(Vector3 pos)
     => ZoneSystem.instance.GetGroundHeight(pos, out var height) ? height : WorldGenerator.instance.GetHeight(pos.x, pos.z);
-  private static void SetData(GameObject prefab, Vector3 position, Quaternion rotation, Vector3 scale, int seed, DataEntry? data = null)
+  private static void SetData(ref GameObject prefab, Vector3 position, Quaternion rotation, Vector3 scale, int seed, DataEntry? data = null)
   {
     // No override needed.
     if (data == null && scale == null) return;
-    var zdo = DataHelper.Init(prefab, position, rotation, scale, data);
+    var zdo = DataHelper.Init(ref prefab, position, rotation, scale, data);
     // Users very easily might have creator on their blueprints or copied data.
     // This causes enemies to attack them because they are considered player built.
     // So far no reason to keep this data.
@@ -127,8 +127,7 @@ public class Create
 
   private static GameObject Place(GameObject prefab, Vector3 pos, Quaternion rot, Vector3 sc, int seed, DataEntry? data, List<GameObject>? spawned)
   {
-    prefab = DataHelper.GetSpawnPrefab(prefab, pos, data);
-    SetData(prefab, pos, rot, sc, seed, data);
+    SetData(ref prefab, pos, rot, sc, seed, data);
 
     //ExpandWorldData.Log.Debug($"Spawning {prefabName} at {Helper.Print(pos)} {source}");
     var go = UnityEngine.Object.Instantiate(prefab, pos, rot);
