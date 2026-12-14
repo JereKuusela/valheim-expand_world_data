@@ -22,7 +22,7 @@ public class DataHelper
     var name = Utils.GetPrefabName(obj);
     var prefab = name.GetStableHashCode();
     ZNetView.m_initZDO = ZDOMan.instance.CreateNewZDO(pos, prefab);
-    var f = new ObjectFunctions(name, [], ZNetView.m_initZDO);
+    var f = data == null ? null : new ObjectFunctions(name, [], ZNetView.m_initZDO);
     // View defaults are applied first so a Resolve()d entry can selectively override them.
     ZNetView.m_initZDO.m_rotation = rot.eulerAngles;
     ZNetView.m_initZDO.Type = view.m_type;
@@ -33,7 +33,7 @@ public class DataHelper
     if (data != null)
     {
       ResolvedDataEntry resolved = new();
-      resolved.Load(data, f, ZNetView.m_initZDO);
+      resolved.Load(data, f!, ZNetView.m_initZDO);
       resolved.Write(ZNetView.m_initZDO);
     }
 
