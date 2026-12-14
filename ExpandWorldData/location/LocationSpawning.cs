@@ -337,17 +337,39 @@ public class HaveLocationInRange
   private static bool InRange(ZoneSystem zs, Vector3 p, List<List<System.Tuple<string, float>>>? rules)
   {
     if (rules == null || rules.Count == 0) return false;
+    var locations = zs.m_locationInstances;
     var maxDistance = float.NegativeInfinity;
     foreach (var row in rules)
       foreach (var rule in row)
         maxDistance = System.Math.Max(maxDistance, rule.Item2);
     var zonesPerSide = 2 * maxDistance / ZoneSystem.c_ZoneSize + 2;
-    var checkDistanceFirst = zonesPerSide * zonesPerSide < zs.m_locationInstances.Count / 2f;
+    var checkDistanceFirst = zonesPerSide * zonesPerSide < locations.Count / 2f;
+    // Keep zone probes local even when the world has many registered locations.
+    var span = maxDistance > 0f && maxDistance <= 8 * ZoneSystem.c_ZoneSize ? Mathf.CeilToInt(maxDistance / ZoneSystem.c_ZoneSize) + 1 : 0;
+    var side = 2 * span + 1;
+    const float edge = ZoneSystem.c_ZoneSize * (short.MaxValue - 2);
+    if (span == 0 || side * side > locations.Count / 8
+      || !(Mathf.Abs(p.x) + maxDistance < edge && Mathf.Abs(p.z) + maxDistance < edge && Mathf.Abs(p.y) <= float.MaxValue))
+      return Matches(locations.Values.GetEnumerator(), p, rules, checkDistanceFirst, maxDistance);
+    using var nearby = CandidatesInZones(locations, ZoneSystem.GetZone(p), span);
+    return Matches(nearby, p, rules, checkDistanceFirst, maxDistance);
+  }
 
+  private static IEnumerator<ZoneSystem.LocationInstance> CandidatesInZones(Dictionary<Vector2s, ZoneSystem.LocationInstance> locations, Vector2s center, int span)
+  {
+    for (var x = center.x - span; x <= center.x + span; x++)
+      for (var y = center.y - span; y <= center.y + span; y++)
+        if (locations.TryGetValue(new(x, y), out var location))
+          yield return location;
+  }
+
+  private static bool Matches<T>(T locations, Vector3 p, List<List<System.Tuple<string, float>>> rules, bool checkDistanceFirst, float maxDistance) where T : IEnumerator<ZoneSystem.LocationInstance>
+  {
     var remaining = rules.Count;
     var matched = remaining > 1 ? new bool[remaining] : null;
-    foreach (var locationInstance in zs.m_locationInstances.Values)
+    while (locations.MoveNext())
     {
+      var locationInstance = locations.Current;
       var loc = locationInstance.m_location;
       if (loc == null)
         continue;
