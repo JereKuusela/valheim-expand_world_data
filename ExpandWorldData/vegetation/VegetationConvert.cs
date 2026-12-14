@@ -17,6 +17,10 @@ public partial class VegetationManager
       data.minDistance = WorldEntry.ConvertDist(data.minDistance);
     if (data.maxDistance > 0f)
       data.maxDistance = WorldEntry.ConvertDist(data.maxDistance);
+    ValueRange<Vector3> scale = new(Parse.Scale(data.scaleMin), Parse.Scale(data.scaleMax))
+    {
+      Uniform = data.scaleUniform
+    };
     ZoneSystem.ZoneVegetation veg = new()
     {
       m_name = data.prefab,
@@ -24,8 +28,8 @@ public partial class VegetationManager
       m_min = data.min,
       m_max = data.max,
       m_forcePlacement = data.forcePlacement,
-      m_scaleMin = Parse.Scale(data.scaleMin).x,
-      m_scaleMax = Parse.Scale(data.scaleMax).x,
+      m_scaleMin = scale.Min.x,
+      m_scaleMax = scale.Max.x,
       m_randTilt = data.randTilt,
       m_chanceToUseGroundTilt = data.chanceToUseGroundTilt,
       m_biome = DataManager.ToBiomes(data.biome, fileName),
@@ -54,10 +58,6 @@ public partial class VegetationManager
       m_forestTresholdMax = data.forestTresholdMax,
       m_minDistanceFromCenter = data.minDistance,
       m_maxDistanceFromCenter = data.maxDistance,
-    };
-    ValueRange<Vector3> scale = new(Parse.Scale(data.scaleMin), Parse.Scale(data.scaleMax))
-    {
-      Uniform = data.scaleUniform
     };
     VegetationExtra extra = new()
     {
