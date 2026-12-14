@@ -10,12 +10,24 @@ internal static class InitialSpawnWait
   private enum Stage { Initial, Generating, SpawnArea, Delay, Finished }
   private static Stage Current;
   private static double Deadline;
+  private static double? DelayStarted;
+  private static (HashSet<Vector2s>? Pending, int Total) Pregeneration;
+
+  internal static bool Pregenerating => Current == Stage.Generating;
+  internal static float PregenerationProgress =>
+    Pregeneration.Pending is { } pending ? 1f - (float)pending.Count / Pregeneration.Total : 0f;
+  internal static float? DelayProgress => DelayStarted is double start && Deadline > start
+    ? Mathf.Clamp01((float)((Time.realtimeSinceStartupAsDouble - start) / (Deadline - start))) : null;
 
   internal static bool Enabled => (Configuration.ExtraLoadingDelay > 0f || (Configuration.LocationPregenerationWait > 0f
       && LocationManager.Customized && LocationExtra.ExtraInfo.Values.Any(extra => extra.Data.pregenerate)))
     && Helper.IsServer() && !ZNet.instance.IsDedicated();
 
-  internal static void Reset() => Current = Stage.Initial;
+  internal static void Reset() => (Current, DelayStarted, Pregeneration) = (Stage.Initial, null, default);
+  internal static void ZoneGenerated(Vector2s zone)
+  {
+    if (Pregenerating) Pregeneration.Pending?.Remove(zone);
+  }
 
   internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
     Transpilers.MethodReplacer(instructions,
@@ -28,7 +40,7 @@ internal static class InitialSpawnWait
     if (Current == Stage.Delay)
     {
       if (Time.realtimeSinceStartupAsDouble < Deadline) return false;
-      Current = Stage.Finished;
+      (Current, Pregeneration) = (Stage.Finished, default);
       return scene.IsAreaReady(point);
     }
 
@@ -36,11 +48,13 @@ internal static class InitialSpawnWait
     var seconds = Configuration.ExtraLoadingDelay;
     if (seconds <= 0f)
     {
-      Current = Stage.Finished;
+      (Current, Pregeneration) = (Stage.Finished, default);
       return true;
     }
 
-    Deadline = Time.realtimeSinceStartupAsDouble + seconds;
+    var start = Time.realtimeSinceStartupAsDouble;
+    DelayStarted = start;
+    Deadline = start + seconds;
     Current = Stage.Delay;
     ZLog.Log($"Waiting {seconds} more seconds before initial spawn.");
     return false;
@@ -55,9 +69,13 @@ internal static class InitialSpawnWait
       {
         var zones = ZoneSystem.instance;
         if (!zones.LocationsGenerated) return true;
-        if (zones.m_locationInstances.Any(zone => !zones.IsZoneGenerated(zone.Key)
-          && LocationExtra.TryGet(zone.Value.m_location, out var extra) && extra.Data.pregenerate))
+        var pending = new HashSet<Vector2s>();
+        foreach (var zone in zones.m_locationInstances)
+          if (!zones.IsZoneGenerated(zone.Key) && LocationExtra.TryGet(zone.Value.m_location, out var extra) && extra.Data.pregenerate)
+            pending.Add(zone.Key);
+        if (pending.Count > 0)
         {
+          Pregeneration = (pending, pending.Count);
           Deadline = Time.realtimeSinceStartupAsDouble + minutes * 60d;
           Current = Stage.Generating;
           ZLog.Log($"Waiting up to {minutes} minutes for EWD location pregeneration.");
