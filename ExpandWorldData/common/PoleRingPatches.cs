@@ -97,6 +97,16 @@ public static class PoleRingPatches
   public static IEnumerable<CodeInstruction> AshlandsWobble(IEnumerable<CodeInstruction> instructions) =>
     Rewrite(instructions, "Ashlands ring", Ashlands, AshlandsAngle);
 
+  // The game measures the wobble of the ocean from the ring center and the one of the biome from the world center, so the borders drift apart.
+  // Used by the minimap, the heat of swimming and the ship damage.
+  public static bool AshlandsOcean(float x, float y, ref float __result)
+  {
+    var wobble = AngleAshlands(x, y) * Ashlands.Wobble;
+    var dy = y + (double)WorldGenerator.ashlandsYOffset;
+    __result = (float)((Math.Sqrt((double)x * x + dy * dy) - (WorldGenerator.ashlandsMinDistance + wobble)) / 300.0);
+    return false;
+  }
+
   public static IEnumerable<CodeInstruction> GetAshlandsHeightRestrictions(IEnumerable<CodeInstruction> instructions) =>
     Rewrite(instructions, "GetAshlandsHeight", null, null,
       (OpCodes.Ldc_R8, DefaultLengthRestriction, Length),

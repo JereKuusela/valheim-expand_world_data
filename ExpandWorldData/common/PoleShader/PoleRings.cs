@@ -50,6 +50,10 @@ public sealed class PoleRings
 
   private static PoleRing Flip(PoleRing ring) => new(ring.Radius, -ring.Offset, ring.Wobble, ring.Frequency);
 
+  // The wobble in real meters for both poles.
+  public PoleRings WithWobble(double wobble) =>
+    new(new(DeepNorth.Radius, DeepNorth.Offset, wobble, DeepNorth.Frequency), new(Ashlands.Radius, Ashlands.Offset, wobble, Ashlands.Frequency));
+
   // A whole frequency keeps the border continuous where the angle wraps around.
   private static PoleRing Scale(float worldRadius, PoleFraction fraction) =>
     new(Exact(fraction.Radius) * Exact(worldRadius), Exact(fraction.Offset) * Exact(worldRadius), Exact(fraction.Wobble) * Exact(worldRadius), Math.Round((double)fraction.Frequency));

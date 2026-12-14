@@ -49,7 +49,8 @@ public static class Patcher
     Patches.Transpiler(harmony, PoleRingPatches.RestrictionsChanged, wg, nameof(WorldGenerator.GetAshlandsHeight), patches, nameof(PoleRingPatches.GetAshlandsHeightRestrictions), state: state);
     Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.GetAshlandsHeight), patches, nameof(PoleRingPatches.AshlandsWobble), state: state);
     Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.IsAshlands), patches, nameof(PoleRingPatches.AshlandsWobble), state: state);
-    Patches.Transpiler(harmony, ashlands, wg, nameof(WorldGenerator.GetAshlandsOceanGradient), patches, nameof(PoleRingPatches.AshlandsWobble), argumentTypes: FloatArgs, state: state);
+    // With world data, the gradient comes from the boiling values of the world rules.
+    Patches.Prefix(harmony, ashlands && !WorldManager.HasData, wg, nameof(WorldGenerator.GetAshlandsOceanGradient), patches, nameof(PoleRingPatches.AshlandsOcean), argumentTypes: FloatArgs);
     Patches.Transpiler(harmony, deepNorth, wg, nameof(WorldGenerator.IsDeepnorth), patches, nameof(PoleRingPatches.IsDeepnorth), state: state);
     Patches.Transpiler(harmony, deepNorth, wg, nameof(WorldGenerator.DeepNorthWaveFade), patches, nameof(PoleRingPatches.DeepNorthWaveFade), state: state);
     Patches.Transpiler(harmony, ashlands || gap, wg, nameof(WorldGenerator.CreateAshlandsGap), patches, nameof(PoleRingPatches.CreateAshlandsGap), state: state);
