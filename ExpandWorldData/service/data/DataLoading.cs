@@ -19,7 +19,7 @@ public class DataLoading
   public static DataEntry? Get(string name, string fileName)
   {
     var hash = name.GetStableHashCode();
-    if (!Data.ContainsKey(hash))
+    if (!Data.TryGetValue(hash, out var data))
     {
       if (TryParseShorthand(name, out var shorthand))
       {
@@ -28,7 +28,7 @@ public class DataLoading
       }
       try
       {
-        Data[hash] = new DataEntry(new ZPackage(name));
+        return Data[hash] = new DataEntry(new ZPackage(name));
       }
       catch
       {
@@ -39,7 +39,7 @@ public class DataLoading
         return null;
       }
     }
-    return Data[hash];
+    return data;
   }
   private static bool TryParseShorthand(string value, out DataEntry entry)
   {
@@ -57,7 +57,7 @@ public class DataLoading
       return false;
     }
   }
-  public static DataEntry? Get(int hash) => Data.ContainsKey(hash) ? Data[hash] : null;
+  public static DataEntry? Get(int hash) => Data.TryGetValue(hash, out var data) ? data : null;
 
   public static void LoadEntries()
   {
