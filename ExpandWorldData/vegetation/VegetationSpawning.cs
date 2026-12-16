@@ -47,12 +47,22 @@ public class VegetationSpawning
   {
     return prefab;
   }
+  private static float GetOffsetJitter(Vector3 position, float amount)
+  {
+    var hash = unchecked((uint)Mathf.FloorToInt(position.x * 100f) * 0x9e3779b1u ^
+                         (uint)Mathf.FloorToInt(position.z * 100f) * 0x85ebca77u);
+    hash = unchecked((hash ^ (hash >> 16)) * 0x7feb352du);
+    hash ^= hash >> 15;
+    return amount * ((hash & 0xffffu) * (2f / 65535f) - 1f);
+  }
   static GameObject Instantiate(GameObject prefab, Vector3 pos, Quaternion rot, List<ZoneSystem.ClearArea> clearAreas)
   {
     if (Extra.TryGetValue(CurrentVegetation, out var extra) && extra.clearArea)
       clearAreas.Add(new(pos, extra.clearRadius));
     if (Prefabs.TryGetValue(CurrentVegetation, out var prefabs))
       prefab = prefabs[Random.Range(0, prefabs.Count)];
+    if (extra is { groundOffsetJitter: > 0f })
+      pos.y += GetOffsetJitter(pos, extra.groundOffsetJitter);
     return DataManager.Instantiate(prefab, pos, rot, extra?.data);
   }
   static GameObject InstantiateBlueprint(GameObject prefab, Vector3 position, Quaternion rotation, List<ZoneSystem.ClearArea> clearAreas)
@@ -60,6 +70,8 @@ public class VegetationSpawning
     var scale = Vector3.one;
     if (Extra.TryGetValue(CurrentVegetation, out var extra) && extra.scale != null)
       scale = Helper.RandomValue(extra.scale);
+    if (extra is { groundOffsetJitter: > 0f })
+      position.y += GetOffsetJitter(position, extra.groundOffsetJitter);
     if (BlueprintManager.TryGet(prefab.name, out var blueprint))
     {
       var plan = Create.Plan(blueprint, position, rotation, scale, DataOverride, PrefabOverride);

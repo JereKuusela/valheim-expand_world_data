@@ -63,6 +63,7 @@ public partial class VegetationManager
     {
       clearRadius = data.clearRadius,
       clearArea = data.clearArea,
+      groundOffsetJitter = data.groundOffsetJitter > 0f && !float.IsInfinity(data.groundOffsetJitter) ? data.groundOffsetJitter : 0f,
     };
     // Minor optimization to skip RNG calls if there is nothing to randomize.
     if (Helper.IsMultiAxis(scale))
@@ -143,6 +144,7 @@ public partial class VegetationManager
     snapToWater = veg.m_snapToWater,
     snapToStaticSolid = veg.m_snapToStaticSolid,
     groundOffset = veg.m_groundOffset,
+    groundOffsetJitter = VegetationSpawning.Extra.TryGetValue(veg, out var extra) ? extra.groundOffsetJitter : 0f,
     groupSizeMin = veg.m_groupSizeMin,
     groupSizeMax = veg.m_groupSizeMax,
     groupRadius = veg.m_groupRadius,
