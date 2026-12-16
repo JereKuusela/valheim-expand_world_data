@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -125,8 +126,8 @@ internal static class InitialSpawnWait
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(LoadingIndicator), nameof(LoadingIndicator.LateUpdate))]
-    private static void Draw(LoadingIndicator __instance, bool ___m_show, Image ___m_progressIndicator, Image ___m_background,
-      Color ___m_progressIndicatorOriginalColor, Color ___m_backgroundOriginalColor, VisibilityFader ___m_progressVisibility)
+    private static void Draw(LoadingIndicator __instance, bool ___m_show, Image ___m_progressIndicator, Image ___m_background, TMP_Text ___m_text,
+      Color ___m_progressIndicatorOriginalColor, Color ___m_backgroundOriginalColor, Color ___m_textOriginalColor, VisibilityFader ___m_progressVisibility)
     {
       if (Load.Bar != __instance) return;
       var game = Game.instance;
@@ -134,10 +135,15 @@ internal static class InitialSpawnWait
       var firstSpawn = game && game.m_firstSpawn;
       var show = ___m_show && game && !game.IsShuttingDown() && hud && hud.m_loadingProgress.activeInHierarchy
         && (firstSpawn || !game.WaitingForRespawn());
-      if (show) ___m_progressIndicator.fillAmount = firstSpawn ? Progress() : 1f;
+      if (show)
+      {
+        __instance.SetText("Pregenerating...", false);
+        ___m_progressIndicator.fillAmount = firstSpawn ? Progress() : 1f;
+      }
       else Load = default;
       ___m_progressIndicator.color = show ? ___m_progressIndicatorOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_progressIndicatorOriginalColor);
       ___m_background.color = show ? ___m_backgroundOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_backgroundOriginalColor);
+      ___m_text.color = show ? ___m_textOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_textOriginalColor);
     }
   }
 }
