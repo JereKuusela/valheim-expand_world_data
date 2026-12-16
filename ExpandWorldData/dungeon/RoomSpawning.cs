@@ -33,7 +33,7 @@ public class RoomSpawning
   [HarmonyPatch(nameof(DungeonGenerator.SetupAvailableRooms)), HarmonyPostfix]
   static void SetupAvailableRooms()
   {
-    if (Helper.IsClient()) return;
+    if (Helper.IsClient() || Blueprints.Count == 0) return;
     // To support live reloading for blueprints, the connections must be refreshed every time.
     foreach (var roomData in DungeonGenerator.m_availableRooms)
     {
