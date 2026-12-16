@@ -109,8 +109,8 @@ public partial class LocationManager
       Log.Info($"Reloading default location data ({DefaultEntries.Count} entries).");
       return SetResult.Applied;
     }
-    if (!Yaml.TryDeserialize<LocationYaml, ZoneSystem.ZoneLocation>(files, FromData, out var items)) return SetResult.Failed;
-    var parsed = items.Where(loc => !string.IsNullOrWhiteSpace(loc.m_prefab.name)).ToList();
+    if (!Yaml.TryDeserialize<LocationYaml, ZoneSystem.ZoneLocation>(files, FromData, out var parsed)) return SetResult.Failed;
+    var removed = parsed.RemoveAll(loc => string.IsNullOrWhiteSpace(loc.m_prefab.name));
     if (parsed.Count == 0)
     {
       Log.Warning($"Failed to load any location data.");
@@ -118,6 +118,7 @@ public partial class LocationManager
     }
     if (YamlDataManager.BackfillEnabled && AddMissingEntries(parsed))
       return SetResult.Rewritten;
+    if (removed > 0) parsed.TrimExcess();
     data = parsed;
     Log.Info($"Reloading location data ({parsed.Count} entries).");
     return SetResult.Applied;
