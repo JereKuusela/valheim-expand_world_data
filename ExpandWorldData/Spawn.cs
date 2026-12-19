@@ -162,9 +162,9 @@ public class Create
       var swapItems = ParseSwapItems(row.Skip(1), weight);
       foreach (var prefab in prefabs)
       {
-        if (!swaps.ContainsKey(prefab))
-          swaps[prefab] = [];
-        swaps[prefab].AddRange(swapItems);
+        if (!swaps.TryGetValue(prefab, out var entries))
+          swaps[prefab] = entries = [];
+        entries.AddRange(swapItems);
       }
     }
     foreach (var kvp in swaps)
@@ -203,9 +203,9 @@ public class Create
       var dataItems = ParseDataItems(row.Skip(1), weight, fileName);
       foreach (var prefab in prefabs)
       {
-        if (!datas.ContainsKey(prefab))
-          datas[prefab] = [];
-        datas[prefab].AddRange(dataItems);
+        if (!datas.TryGetValue(prefab, out var entries))
+          datas[prefab] = entries = [];
+        entries.AddRange(dataItems);
       }
     }
     foreach (var kvp in datas)
