@@ -135,11 +135,21 @@ public partial class LocationManager
     var zs = ZoneSystem.instance;
     var instances = zs.m_locationInstances;
     if (instances.Count == 0 || zs.m_locations.Count == 0) return;
-    var locations = zs.m_locations.ToLookup(location => location.m_prefab.name);
+    Dictionary<string, ZoneSystem.ZoneLocation> locations = [];
+    ZoneSystem.ZoneLocation? unnamed = null;
+    foreach (var location in zs.m_locations)
+    {
+      if (location.m_prefab.name is not { } name)
+        unnamed ??= location;
+      else if (!locations.ContainsKey(name))
+        locations.Add(name, location);
+    }
     foreach (var zone in instances.Keys.ToArray())
     {
       var value = instances[zone];
-      var location = locations[value.m_location.m_prefab.name].FirstOrDefault();
+      var location = unnamed;
+      if (value.m_location.m_prefab.name is { } name)
+        locations.TryGetValue(name, out location);
       // Jewelcrafting has dynamic locations that don't exist in the location list.
       if (location == null) continue;
       value.m_location = location;
