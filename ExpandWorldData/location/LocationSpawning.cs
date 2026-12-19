@@ -373,7 +373,8 @@ public class HaveLocationInRange
       var loc = locationInstance.m_location;
       if (loc == null)
         continue;
-      if (checkDistanceFirst && Vector3.Distance(locationInstance.m_position, p) >= maxDistance) continue;
+      float? distance = checkDistanceFirst ? Vector3.Distance(locationInstance.m_position, p) : null;
+      if (distance >= maxDistance) continue;
 
       var name = loc.m_prefab.name;
       HashSet<string>? groups = null;
@@ -392,7 +393,7 @@ public class HaveLocationInRange
             }
             if (groups?.Contains(rule.Item1) != true) continue;
           }
-          if (Vector3.Distance(locationInstance.m_position, p) >= rule.Item2) continue;
+          if ((distance ??= Vector3.Distance(locationInstance.m_position, p)) >= rule.Item2) continue;
           if (matched == null || --remaining == 0) return true;
           matched[i] = true;
           break;
