@@ -345,7 +345,7 @@ public class HaveLocationInRange
     var zonesPerSide = 2 * maxDistance / ZoneSystem.c_ZoneSize + 2;
     var checkDistanceFirst = zonesPerSide * zonesPerSide < locations.Count / 2f;
     // Keep zone probes local even when the world has many registered locations.
-    var span = maxDistance > 0f && maxDistance <= 8 * ZoneSystem.c_ZoneSize ? Mathf.CeilToInt(maxDistance / ZoneSystem.c_ZoneSize) + 1 : 0;
+    var span = maxDistance > 0f && maxDistance <= 16 * ZoneSystem.c_ZoneSize ? Mathf.CeilToInt(maxDistance / ZoneSystem.c_ZoneSize) + 1 : 0;
     var side = 2 * span + 1;
     const float edge = ZoneSystem.c_ZoneSize * (short.MaxValue - 2);
     if (span == 0 || side * side > locations.Count / 8
