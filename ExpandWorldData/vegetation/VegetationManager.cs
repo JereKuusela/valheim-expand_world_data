@@ -133,7 +133,7 @@ public partial class VegetationManager
         presentKeys.UnionWith(prefabs.Select(prefab => prefab.name));
     }
     // But don't use m_name because it can be anything for original items.
-    var missing = YamlFiles.GetMissingEntries(DefaultEntries, presentKeys, entry => entry.m_prefab.name).Select(ToData).ToList();
+    var missing = DefaultEntries.Where(entry => !presentKeys.Contains(entry.m_prefab.name)).Select(ToData).ToList();
     if (missing.Count == 0) return false;
     Log.Warning($"Adding {missing.Count} missing vegetation to the expand_vegetation.yaml file.");
     Save(missing, true);
