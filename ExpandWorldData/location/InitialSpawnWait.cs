@@ -14,7 +14,8 @@ internal static class InitialSpawnWait
   private static double Deadline;
   private static double? DelayStarted;
   private static (HashSet<Vector2s>? Pending, int Total) Pregeneration;
-  private static (LoadingIndicator? Bar, float? DelayStart, bool HadPregeneration) Load;
+  private const string Label = "Pregenerating...";
+  private static (LoadingIndicator? Bar, float? DelayStart, bool HadPregeneration, TMP_Text? Text, string? NativeText) Load;
 
   private static float? DelayProgress => DelayStarted is double start && Deadline > start
     ? Mathf.Clamp01((float)((Time.realtimeSinceStartupAsDouble - start) / (Deadline - start))) : null;
@@ -23,7 +24,17 @@ internal static class InitialSpawnWait
       && LocationManager.Customized && LocationExtra.ExtraInfo.Values.Any(extra => extra.Data.pregenerate)))
     && Helper.IsServer() && !ZNet.instance.IsDedicated();
 
-  internal static void Reset() => (Current, DelayStarted, Pregeneration, Load) = (Stage.Initial, null, default, default);
+  internal static void Reset()
+  {
+    ClearLoad();
+    (Current, DelayStarted, Pregeneration) = (Stage.Initial, null, default);
+  }
+
+  private static void ClearLoad()
+  {
+    if (Load.Text is { } text && text && text.text == Label) text.text = Load.NativeText;
+    Load = default;
+  }
 
   internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
     Transpilers.MethodReplacer(instructions,
@@ -103,9 +114,13 @@ internal static class InitialSpawnWait
     private static void Update(Hud __instance)
     {
       var game = Game.instance;
-      if (!game || !game.m_firstSpawn || game.IsShuttingDown() || !Helper.IsServer()) return;
+      if (!game || !game.m_firstSpawn || game.IsShuttingDown() || !Helper.IsServer())
+      {
+        if (Load.HadPregeneration || Load.DelayStart.HasValue) ClearLoad();
+        return;
+      }
       var bar = __instance.m_loadingIndicator;
-      if (Load.Bar != bar) Load = default;
+      if (Load.Bar != bar) ClearLoad();
       if (!Load.DelayStart.HasValue && DelayProgress.HasValue)
         Load.DelayStart = Load.Bar == bar ? Progress() : 0f;
       Load.HadPregeneration |= !ZoneSystem.instance.LocationsGenerated || Current == Stage.Generating;
@@ -133,15 +148,18 @@ internal static class InitialSpawnWait
       if (Load.Bar != __instance) return;
       var game = Game.instance;
       var hud = Hud.instance;
-      var firstSpawn = game && game.m_firstSpawn;
-      var show = ___m_show && game && !game.IsShuttingDown() && hud && hud.m_loadingProgress.activeInHierarchy
-        && (firstSpawn || !game.WaitingForRespawn());
+      var show = ___m_show && game && game.m_firstSpawn && !game.IsShuttingDown() && hud && hud.m_loadingProgress.activeInHierarchy;
       if (show)
       {
-        if (Load.HadPregeneration) __instance.SetText("Pregenerating...", false);
-        ___m_progressIndicator.fillAmount = firstSpawn ? Progress() : 1f;
+        if (Load.HadPregeneration && ___m_text.text != Label)
+        {
+          Load.Text = ___m_text;
+          Load.NativeText = ___m_text.text;
+          __instance.SetText(Label, false);
+        }
+        ___m_progressIndicator.fillAmount = Progress();
       }
-      else Load = default;
+      else ClearLoad();
       ___m_progressIndicator.color = show ? ___m_progressIndicatorOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_progressIndicatorOriginalColor);
       ___m_background.color = show ? ___m_backgroundOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_backgroundOriginalColor);
       ___m_text.color = show ? ___m_textOriginalColor : ___m_progressVisibility.ModifyColorVisibility(___m_textOriginalColor);
