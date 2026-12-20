@@ -14,7 +14,7 @@ internal static class InitialSpawnWait
   private static double Deadline;
   private static double? DelayStarted;
   private static (HashSet<Vector2s>? Pending, int Total) Pregeneration;
-  private static (LoadingIndicator? Bar, float? DelayStart) Load;
+  private static (LoadingIndicator? Bar, float? DelayStart, bool HadPregeneration) Load;
 
   private static float? DelayProgress => DelayStarted is double start && Deadline > start
     ? Mathf.Clamp01((float)((Time.realtimeSinceStartupAsDouble - start) / (Deadline - start))) : null;
@@ -108,7 +108,8 @@ internal static class InitialSpawnWait
       if (Load.Bar != bar) Load = default;
       if (!Load.DelayStart.HasValue && DelayProgress.HasValue)
         Load.DelayStart = Load.Bar == bar ? Progress() : 0f;
-      if (!ZoneSystem.instance.LocationsGenerated || Current == Stage.Generating || Load.DelayStart.HasValue) Load.Bar = bar;
+      Load.HadPregeneration |= !ZoneSystem.instance.LocationsGenerated || Current == Stage.Generating;
+      if (Load.HadPregeneration || Load.DelayStart.HasValue) Load.Bar = bar;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(ZoneSystem), nameof(ZoneSystem.SetZoneGenerated), typeof(Vector2s))]
@@ -137,7 +138,7 @@ internal static class InitialSpawnWait
         && (firstSpawn || !game.WaitingForRespawn());
       if (show)
       {
-        __instance.SetText("Pregenerating...", false);
+        if (Load.HadPregeneration) __instance.SetText("Pregenerating...", false);
         ___m_progressIndicator.fillAmount = firstSpawn ? Progress() : 1f;
       }
       else Load = default;
