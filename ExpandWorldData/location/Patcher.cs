@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Linq;
+using BepInEx.Bootstrap;
 using ExpandWorldData.Biome;
 using ExpandWorldData.Features;
 using HarmonyLib;
@@ -23,6 +24,9 @@ public static class Patcher
     Patches.Prefix(harmony, hasData, typeof(ZoneSystem), nameof(ZoneSystem.GetLocation), typeof(ZoneSystemPatches), nameof(ZoneSystemPatches.GetLocation), argumentTypes: [typeof(string)]);
     var hasClearAreaOverride = LocationExtra.ExtraInfo.Values.Any(extra => extra.ClearAreaRadius > 0f);
     Patches.Transpiler(harmony, hasClearAreaOverride, typeof(ZoneSystem), nameof(ZoneSystem.PlaceLocations), typeof(LocationClearArea), nameof(LocationClearArea.Transpiler));
+    if (Chainloader.PluginInfos.TryGetValue("upgrade_world", out var uw)
+      && uw.Instance && uw.Instance.GetType().Assembly.GetType("UpgradeWorld.AddVegetation") is { } addVegetation)
+      Patches.Transpiler(harmony, hasClearAreaOverride, addVegetation, "GetClearAreas", typeof(LocationClearArea), nameof(LocationClearArea.Transpiler), argumentTypes: [typeof(Vector2s)]);
   }
 
   internal static void PatchIcons(Harmony harmony)
