@@ -109,8 +109,8 @@ public partial class LocationManager
       Log.Info($"Reloading default location data ({DefaultEntries.Count} entries).");
       return SetResult.Applied;
     }
-    if (!Yaml.TryDeserialize<LocationYaml, ZoneSystem.ZoneLocation>(files, FromData, out var items)) return SetResult.Failed;
-    var parsed = items.Where(loc => !string.IsNullOrWhiteSpace(loc.m_prefab.name)).ToList();
+    if (!Yaml.TryDeserialize<LocationYaml, ZoneSystem.ZoneLocation>(files, FromData, out var parsed)) return SetResult.Failed;
+    var removed = parsed.RemoveAll(loc => string.IsNullOrWhiteSpace(loc.m_prefab.name));
     if (parsed.Count == 0)
     {
       Log.Warning($"Failed to load any location data.");
@@ -118,6 +118,7 @@ public partial class LocationManager
     }
     if (YamlDataManager.BackfillEnabled && AddMissingEntries(parsed))
       return SetResult.Rewritten;
+    if (removed > 0) parsed.TrimExcess();
     data = parsed;
     Log.Info($"Reloading location data ({parsed.Count} entries).");
     return SetResult.Applied;
@@ -134,11 +135,21 @@ public partial class LocationManager
     var zs = ZoneSystem.instance;
     var instances = zs.m_locationInstances;
     if (instances.Count == 0 || zs.m_locations.Count == 0) return;
-    var locations = zs.m_locations.ToLookup(location => location.m_prefab.name);
+    Dictionary<string, ZoneSystem.ZoneLocation> locations = [];
+    ZoneSystem.ZoneLocation? unnamed = null;
+    foreach (var location in zs.m_locations)
+    {
+      if (location.m_prefab.name is not { } name)
+        unnamed ??= location;
+      else if (!locations.ContainsKey(name))
+        locations.Add(name, location);
+    }
     foreach (var zone in instances.Keys.ToArray())
     {
       var value = instances[zone];
-      var location = locations[value.m_location.m_prefab.name].FirstOrDefault();
+      var location = unnamed;
+      if (value.m_location.m_prefab.name is { } name)
+        locations.TryGetValue(name, out location);
       // Jewelcrafting has dynamic locations that don't exist in the location list.
       if (location == null) continue;
       value.m_location = location;

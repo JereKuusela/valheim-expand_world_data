@@ -192,5 +192,5 @@ public static class LocationClientData
     __instance.m_blockSpawnGroups = ParseGroups(data.blockSpawnGroups);
   }
 
-  private static List<int> ParseGroups(string groups) => [.. Parse.Split(groups).Select(group => Parse.Int(group))];
+  private static List<int> ParseGroups(string groups) => groups == "" ? [] : [.. Parse.Split(groups).Select(group => Parse.Int(group))];
 }

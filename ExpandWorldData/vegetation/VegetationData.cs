@@ -70,6 +70,8 @@ public class VegetationYaml
   public bool snapToStaticSolid = false;
   [DefaultValue(0f)]
   public float groundOffset = 0f;
+  [DefaultValue(0f)]
+  public float groundOffsetJitter = 0f;
   [DefaultValue(1)]
   public int groupSizeMin = 1;
   [DefaultValue(1)]
@@ -120,6 +122,7 @@ public class VegetationExtra
   public ValueRange<Vector3>? scale;
   public float clearRadius = 0;
   public bool clearArea = false;
+  public float groundOffsetJitter;
   public ValueRange<float>? distance;
   public Vector2? center;
 
@@ -137,6 +140,7 @@ public class VegetationExtra
     scale != null ||
     clearRadius != 0f ||
     clearArea ||
+    groundOffsetJitter > 0f ||
     distance != null ||
     center != null;
 }

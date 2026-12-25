@@ -48,17 +48,26 @@ public partial class ItemValue(ItemYaml data)
     ZPackage pkg = new();
     // Inventory uses int for version, itemDrops uses byte.
     pkg.Write((int)Version.Item.NewCheats);
-    items = Generate(f, items, size, amount);
-    items = [.. items.Where(item => item.CanWrite())];
-    pkg.Write((ushort)items.Count);
-    foreach (var item in items)
-      item.Write(f, pkg);
+    var countPos = pkg.GetPos();
+    pkg.Write((ushort)0);
+    var count = 0;
+    foreach (var item in Generate(f, items, size, amount))
+      if (item.TryWrite(f, pkg)) count++;
+    if (count > 0)
+    {
+      var end = pkg.GetPos();
+      pkg.SetPos(countPos);
+      pkg.Write((ushort)count);
+      pkg.SetPos(end);
+    }
     return pkg.GetArray();
   }
   public static List<ItemValue> Generate(Functions f, List<ItemValue> data, Vector2i size, int amount)
   {
-    var fixedPos = data.Where(item => item.Position != "").ToList();
-    var randomPos = data.Where(item => item.Position == "").ToList();
+    List<ItemValue> fixedPos = [];
+    List<ItemValue> randomPos = [];
+    foreach (var item in data)
+      (item.Position == "" ? randomPos : fixedPos).Add(item);
     Dictionary<Vector2i, ItemValue> inventory = [];
     foreach (var item in fixedPos)
     {
@@ -73,26 +82,26 @@ public partial class ItemValue(ItemYaml data)
   }
   private static void GenerateEach(Functions f, Dictionary<Vector2i, ItemValue> inventory, Vector2i size, List<ItemValue> items)
   {
+    Vector2i slot = default;
     foreach (var item in items)
     {
       if (!item.Roll(f)) continue;
-      var slot = FindNextFreeSlot(inventory, size);
-      if (!slot.HasValue) break;
-      item.RolledPosition = slot.Value;
-      inventory[slot.Value] = item;
+      if (!FindNextFreeSlot(inventory, size, ref slot)) break;
+      item.RolledPosition = slot;
+      inventory[slot] = item;
     }
   }
   private static void GenerateAmount(Functions f, Dictionary<Vector2i, ItemValue> inventory, Vector2i size, List<ItemValue> items, int amount)
   {
     var maxWeight = items.Sum(item => item.Chance);
+    Vector2i slot = default;
     for (var i = 0; i < amount && items.Count > 0; ++i)
     {
-      var slot = FindNextFreeSlot(inventory, size);
-      if (!slot.HasValue) break;
+      if (!FindNextFreeSlot(inventory, size, ref slot)) break;
       var item = RollItem(items, maxWeight);
-      item.RolledPosition = slot.Value;
+      item.RolledPosition = slot;
       if (item.RollPrefab(f))
-        inventory[slot.Value] = item;
+        inventory[slot] = item;
       maxWeight -= item.Chance;
       items.Remove(item);
     }
@@ -108,18 +117,13 @@ public partial class ItemValue(ItemYaml data)
     }
     return items.Last();
   }
-  private static Vector2i? FindNextFreeSlot(Dictionary<Vector2i, ItemValue> inventory, Vector2i size)
+  private static bool FindNextFreeSlot(Dictionary<Vector2i, ItemValue> inventory, Vector2i size, ref Vector2i slot)
   {
-    var maxW = size.x;
-    var maxH = size.y;
-    for (var y = 0; y < maxH; ++y)
-      for (var x = 0; x < maxW; ++x)
-      {
-        var pos = new Vector2i(x, y);
-        if (!inventory.ContainsKey(pos))
-          return pos;
-      }
-    return null;
+    for (; slot.y < size.y; ++slot.y, slot.x = 0)
+      for (; slot.x < size.x; ++slot.x)
+        if (!inventory.ContainsKey(slot))
+          return true;
+    return false;
   }
   // Prefab is saved as string, so hash can't be used.
   public IPrefabValue Prefab = DataValue.Prefab(data.prefab);
@@ -148,18 +152,16 @@ public partial class ItemValue(ItemYaml data)
   }
   public bool RollChance() => Chance >= 1f || (Chance > 0f && Random.value <= Chance);
   public bool Roll(Functions f) => RollChance() && RollPrefab(f);
-  private bool CanWrite()
+  public void Write(Functions f, ZPackage pkg) => TryWrite(f, pkg);
+
+  private bool TryWrite(Functions f, ZPackage pkg)
   {
     var prefab = ObjectDB.instance.GetItemPrefab(RolledPrefab);
-    return prefab != null && prefab.TryGetComponent(out ItemDrop _);
-  }
-  public void Write(Functions f, ZPackage pkg)
-  {
-    var prefab = ObjectDB.instance.GetItemPrefab(RolledPrefab);
-    if (prefab == null || !prefab.TryGetComponent(out ItemDrop _)) return;
+    if (prefab == null || !prefab.TryGetComponent(out ItemDrop _)) return false;
     var itemData = CreateItemData(f, prefab);
     itemData.m_gridPos = RolledPosition;
     itemData.Save(pkg);
+    return true;
   }
 
   private ItemDrop.ItemData CreateItemData(Functions f, GameObject prefab)

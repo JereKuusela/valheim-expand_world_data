@@ -41,8 +41,8 @@ public partial class DungeonManager
     DefaultGenerators.Clear();
     if (Helper.IsServer())
     {
-      DefaultGenerators = ZNetScene.instance.m_namedPrefabs.Values.Where(prefab => prefab.GetComponent<DungeonGenerator>())
-        .Select(prefab => prefab.GetComponent<DungeonGenerator>()).ToDictionary(kvp => kvp.name, kvp => kvp);
+      DefaultGenerators = ZNetScene.instance.m_namedPrefabs.Values.Select(prefab => prefab.GetComponent<DungeonGenerator>())
+        .Where(generator => generator).ToDictionary(generator => generator.name);
     }
     Migrations.RunDungeons(DefaultGenerators);
     ReadConfigs();

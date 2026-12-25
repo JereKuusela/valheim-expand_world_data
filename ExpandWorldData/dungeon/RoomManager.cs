@@ -257,7 +257,7 @@ public class RoomManager
     RoomSpawning.Data[roomData] = data;
     var room = roomData.RoomInPrefab;
     var missingThemes = DataManager.ToList(data.theme).Where(s => !NameToTheme.ContainsKey(s.ToLowerInvariant())).ToArray();
-    var maxValue = NameToTheme.Values.Max(value => (int)value);
+    var maxValue = missingThemes.Length == 0 ? 0 : NameToTheme.Values.Max(value => (int)value);
     // Note: Parsing of numeric values not supported, would be quite complex with multiple files.
     foreach (var theme in missingThemes)
     {

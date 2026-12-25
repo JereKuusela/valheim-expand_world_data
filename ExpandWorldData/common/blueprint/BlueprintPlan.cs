@@ -32,6 +32,7 @@ public class BlueprintPlan
 {
   private const int MaxDepth = 8;
   private static readonly HashSet<string> WarnedPrefabs = [];
+  private static readonly Dictionary<string, BlueprintObject?> NoGroups = [];
 
   public readonly List<PlannedObject> Objects = [];
   public readonly List<PlannedTerrain> Terrains = [];
@@ -49,7 +50,8 @@ public class BlueprintPlan
   {
     if (bp.TerrainHeight?.HasValues == true || bp.TerrainPaint?.HasValues == true)
       Terrains.Add(new(bp, pos, rot));
-    var picked = PickGroups(bp.Objects, () => UnityEngine.Random.value);
+    var picked = bp.Objects.Exists(static obj => obj.Group != "")
+      ? PickGroups(bp.Objects, () => UnityEngine.Random.value) : NoGroups;
     foreach (var obj in bp.Objects)
     {
       if (obj.Group != "")
@@ -100,7 +102,7 @@ public class BlueprintPlan
   }
 
   // Terrains of nested blueprints are merged to the placement of the main blueprint, so they can be applied at once.
-  public (BlueprintTerrain<float>? Height, BlueprintTerrain<Color>? Paint) GetTerrain(Vector3 pos, Quaternion rot) => GetTerrain(Terrains, pos, rot);
+  public (BlueprintTerrain<float>? Height, BlueprintTerrain<Color>? Paint) GetTerrain(Vector3 pos, Quaternion rot) => Terrains.Count == 0 ? default : GetTerrain(Terrains, pos, rot);
 
   // Terrains of multiple plans can be merged too, for example to apply all terrain of a zone at once.
   public static (BlueprintTerrain<float>? Height, BlueprintTerrain<Color>? Paint) GetTerrain(IEnumerable<PlannedTerrain> terrains, Vector3 pos, Quaternion rot)

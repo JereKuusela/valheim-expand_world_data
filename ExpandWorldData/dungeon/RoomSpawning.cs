@@ -33,7 +33,7 @@ public class RoomSpawning
   [HarmonyPatch(nameof(DungeonGenerator.SetupAvailableRooms)), HarmonyPostfix]
   static void SetupAvailableRooms()
   {
-    if (Helper.IsClient()) return;
+    if (Helper.IsClient() || Blueprints.Count == 0) return;
     // To support live reloading for blueprints, the connections must be refreshed every time.
     foreach (var roomData in DungeonGenerator.m_availableRooms)
     {
@@ -90,6 +90,14 @@ public class RoomSpawning
   {
     Bounds bounds = new Bounds(dg.m_zoneCenter, dg.m_zoneSize);
     size *= 0.5f;
-    return bounds.Contains(pos + rot * new Vector3(size.x, size.y, -size.z)) && bounds.Contains(pos + rot * new Vector3(-size.x, size.y, -size.z)) && bounds.Contains(pos + rot * new Vector3(size.x, size.y, size.z)) && bounds.Contains(pos + rot * new Vector3(-size.x, size.y, size.z)) && bounds.Contains(pos + rot * new Vector3(size.x, -size.y, -size.z)) && bounds.Contains(pos + rot * new Vector3(-size.x, -size.y, -size.z)) && bounds.Contains(pos + rot * new Vector3(size.x, -size.y, size.z)) && bounds.Contains(pos + rot * new Vector3(-size.x, -size.y, size.z));
+    var a = rot * new Vector3(size.x, size.y, -size.z);
+    if (!bounds.Contains(pos + a)) return false;
+    var b = rot * new Vector3(-size.x, size.y, -size.z);
+    if (!bounds.Contains(pos + b)) return false;
+    var c = rot * new Vector3(size.x, size.y, size.z);
+    if (!bounds.Contains(pos + c)) return false;
+    var d = rot * new Vector3(-size.x, size.y, size.z);
+    if (!bounds.Contains(pos + d)) return false;
+    return bounds.Contains(pos - d) && bounds.Contains(pos - c) && bounds.Contains(pos - b) && bounds.Contains(pos - a);
   }
 }
