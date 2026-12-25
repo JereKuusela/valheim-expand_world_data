@@ -1,9 +1,13 @@
 - v1.87
+  - Adds some experimental support with Worldhalla (Riverheim) for world data altitude checks.
   - Fixes `Check per player` setting starting events without `customInterval` immediately.
   - Fixes `Check per player` setting only rolling custom interval events for a single player.
   - Fixes `Multiple events` carrying over events to another world.
   - Fixes event chance and interval settings not applying without world reload.
   - Fixes `Multiple events` not saving the running events.
+  - Fixes long biome names not showing up properly when discovered. Thanks JPValheim!
+  - Fixes initial loading screen ending before pregeneration steps finish. Thanks JPValheim!
+  - Lots of small optimizations. Thanks JPValheim!
 
 - v1.86
   - Adds shader fix for Deep North snow. Thanks Wubarrk, Radamanto, Pacifist and JPValheim!

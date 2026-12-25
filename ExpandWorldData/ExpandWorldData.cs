@@ -91,6 +91,7 @@ public class EWD : BaseUnityPlugin
   {
     ServerIds.Patch(Harmony);
     Compatibility.BetterContinents.Apply();
+    Compatibility.Worldhalla.Apply();
     if (Chainloader.PluginInfos.ContainsKey("expand_world_events"))
       EnableAuto(Configuration.configDataEvents);
     if (Chainloader.PluginInfos.ContainsKey("expand_world_spawns"))

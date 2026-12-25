@@ -91,6 +91,7 @@ public class WorldEntry
 
     maxAltitude = data.maxAltitude;
     minAltitude = data.minAltitude;
+    checkAltitude = minAltitude > -1000f || maxAltitude < 10000f;
     maxDistance = ConvertDist(data.maxDistance);
     minDistance = ConvertDist(data.minDistance);
     maxSector = data.maxSector;
@@ -137,6 +138,8 @@ public class WorldEntry
   public string[] altBiomes = [];
   public float maxAltitude = 10000f;
   public float minAltitude = -1000f;
+  // Default range covers every possible height.
+  public bool checkAltitude = false;
   public float maxDistance = 1f;
   public float minDistance = 0f;
   public float maxSector = 1f;

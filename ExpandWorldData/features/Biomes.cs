@@ -167,6 +167,13 @@ public class BiomeCalculator
     SnowData = [.. data.Where(item => item.snow)];
   }
 
+  private static float GetAltitude(WorldGenerator obj, float wx, float wy)
+  {
+    if (Compatibility.Worldhalla.Active && Compatibility.Worldhalla.TryGetAltitude(obj, wx, wy, out var altitude))
+      return altitude;
+    return Helper.BaseHeightToAltitude(obj.GetBaseHeight(wx, wy, false));
+  }
+
   private static float GetOffset(WorldGenerator obj, Heightmap.Biome biome)
   {
     if (Offsets.TryGetValue(biome, out var value)) return value;
@@ -209,7 +216,8 @@ public class BiomeCalculator
     if (magnitude > WorldInfo.TotalRadius)
       return Heightmap.Biome.Ocean;
     var worldAngle = Mathf.Atan2(wx, wy);
-    var altitude = Helper.BaseHeightToAltitude(obj.GetBaseHeight(wx, wy, false));
+    // Height is the most expensive check so it's computed only when needed.
+    var altitude = float.NaN;
     var baseAngle = 0f;
     if (CheckAngles)
       baseAngle = (worldAngle + Mathf.PI) / 2f / Mathf.PI;
@@ -219,7 +227,6 @@ public class BiomeCalculator
 
     foreach (var item in data)
     {
-      if (item.minAltitude > altitude || item.maxAltitude < altitude) continue;
       var mag = magnitude;
       var min = item.minDistance;
       if (min > 0 && item.wiggleDistanceWidth > 0f)
@@ -252,6 +259,11 @@ public class BiomeCalculator
       {
         var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
         if (Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) < 1 - item.amount) continue;
+      }
+      if (item.checkAltitude)
+      {
+        if (float.IsNaN(altitude)) altitude = GetAltitude(obj, wx, wy);
+        if (item.minAltitude > altitude || item.maxAltitude < altitude) continue;
       }
       return item.biome;
     }
@@ -310,7 +322,8 @@ public class BiomeCalculator
       return null;
     }
     worldAngle = Mathf.Atan2(wx, wy);
-    var altitude = Helper.BaseHeightToAltitude(obj.GetBaseHeight(wx, wy, false));
+    // Height is the most expensive check so it's computed only when needed.
+    var altitude = float.NaN;
     var baseAngle = 0f;
     if (CheckAngles)
       baseAngle = (worldAngle + Mathf.PI) / 2f / Mathf.PI;
@@ -320,7 +333,6 @@ public class BiomeCalculator
 
     foreach (var item in data)
     {
-      if (item.minAltitude >= altitude || item.maxAltitude <= altitude) continue;
       var mag = magnitude;
       var min = item.minDistance;
       if (min > 0 && item.wiggleDistanceWidth > 0f)
@@ -354,6 +366,11 @@ public class BiomeCalculator
       {
         var seed = item.seed ?? GetOffset(obj, item.biomeSeed);
         if (Mathf.PerlinNoise((seed + bx / item.stretch) * 0.001f, (seed + by / item.stretch) * 0.001f) <= 1 - item.amount) continue;
+      }
+      if (item.checkAltitude)
+      {
+        if (float.IsNaN(altitude)) altitude = GetAltitude(obj, wx, wy);
+        if (item.minAltitude >= altitude || item.maxAltitude <= altitude) continue;
       }
       return item;
     }
