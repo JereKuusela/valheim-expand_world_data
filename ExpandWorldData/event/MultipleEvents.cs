@@ -17,12 +17,12 @@ public class MultipleEvents
   internal static bool UpdateEvents(RandEventSystem __instance)
   {
     var delta = Time.fixedDeltaTime;
+    SavedEvents.Restore(__instance);
     __instance.UpdateForcedEvents(delta);
     __instance.UpdateRandomEvent(delta);
     __instance.m_forcedEvent?.Update(true, true, true, delta);
     var expired = Events.Where(entry => entry.Event.Update(true, true, __instance.IsAnyPlayerInEventArea(entry.Event), delta)).ToList();
-    expired.ForEach(entry => entry.Event.OnStop());
-    Events.RemoveAll(expired.Contains);
+    Stop(__instance, expired);
     if (__instance.m_forcedEvent != null) __instance.SetActiveEvent(__instance.m_forcedEvent);
     else if (Player.m_localPlayer)
     {
@@ -38,20 +38,28 @@ public class MultipleEvents
   {
     if (ev == null)
     {
-      var toStop = Events.ToList();
-      toStop.ForEach(entry => entry.Event.OnStop());
-      Events.RemoveAll(toStop.Contains);
+      // Copied to support events stopping other events.
+      Stop(__instance, [.. Events]);
       return false;
     }
     var nearby = Events.Where(entry => Utils.DistanceXZ(entry.Event.m_pos, pos) < Configuration.EventMinimumDistance).ToList();
-    nearby.ForEach(entry => entry.Event.OnStop());
-    Events.RemoveAll(nearby.Contains);
+    Stop(__instance, nearby);
     var randomEvent = ev.Clone();
     randomEvent.m_pos = pos;
     randomEvent.OnStart();
     Events.Add(new(randomEvent, nearby.Sum(entry => entry.Count) + 1));
     __instance.SendCurrentRandomEvent();
     return false;
+  }
+
+  private static void Stop(RandEventSystem system, List<MultiEvent> entries)
+  {
+    entries.ForEach(entry =>
+    {
+      if (entry.Event == system.m_activeEvent) system.SetActiveEvent(null, true);
+      entry.Event.OnStop();
+    });
+    Events.RemoveAll(entries.Contains);
   }
 
   internal static bool SendEvent()

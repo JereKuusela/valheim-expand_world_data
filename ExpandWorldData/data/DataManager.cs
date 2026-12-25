@@ -172,6 +172,8 @@ public class CleanupOnShutdown
     LocationManager.CleanUp();
     VegetationManager.CleanUp();
     AltBiomeManager.CleanUp();
+    Event.MultipleEvents.Events.Clear();
+    Event.SavedEvents.CleanUp();
     SyncedDataManager.CleanUpAll();
     DataManager.WarnedObjects.Clear();
   }

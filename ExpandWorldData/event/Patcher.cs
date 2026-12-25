@@ -49,12 +49,15 @@ public static class Patcher
     Patches.Prefix(harmony, shouldPatch, typeof(RandEventSystem), nameof(RandEventSystem.FixedUpdate), typeof(MultipleEvents), nameof(MultipleEvents.UpdateEvents), onUnpatch: StopEvents);
     Patches.Prefix(harmony, shouldPatch, typeof(RandEventSystem), nameof(RandEventSystem.SetRandomEvent), typeof(MultipleEvents), nameof(MultipleEvents.SetEvent));
     Patches.Prefix(harmony, shouldPatch, typeof(RandEventSystem), nameof(RandEventSystem.SendCurrentRandomEvent), typeof(MultipleEvents), nameof(MultipleEvents.SendEvent));
+    Patches.Transpiler(harmony, shouldPatch, typeof(PersistentEventSystem), nameof(PersistentEventSystem.PrepareSave), typeof(SavedEvents), nameof(SavedEvents.TranspileSave));
+    Patches.Transpiler(harmony, shouldPatch, typeof(PersistentEventSystem), nameof(PersistentEventSystem.Load), typeof(SavedEvents), nameof(SavedEvents.TranspileLoad));
   }
 
   private static void StopEvents()
   {
     foreach (var entry in MultipleEvents.Events.ToList()) entry.Event.OnStop();
     MultipleEvents.Events.Clear();
+    SavedEvents.CleanUp();
   }
 
   private static void PatchCheckPerPlayer(Harmony harmony, bool shouldPatch)

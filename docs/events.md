@@ -27,7 +27,8 @@ All settings are server-side:
 
 Client side fields:
 
-- name: Identifier. Multiple events can have the same name, allowing multiple configurations.
+- name: Identifier. Multiple events can have the same name, allowing multiple sets of requirements.
+  - Each entry is checked separately, but the started event always uses the settings, spawns and commands of the first enabled entry with that name.
 - enabled (default: `true`): Quick way to disable this entry.
 - spawns: List of spawned objects during the event. See [Spawns](spawns.md) for more info.
 - startMessage: Message shown on the screen when the event starts.
@@ -64,6 +65,7 @@ Server side fields:
 - customChance: Event specific chance override.
 - startCommands: Commands to execute when the event starts.
 - endCommands: Commands to execute when the event ends.
+  - Commands are not run for boss or zone events.
 
 ## Examples
 

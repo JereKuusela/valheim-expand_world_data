@@ -17,7 +17,7 @@ public static class Api
 {
   public static RandomEvent? GetCurrentRandomEvent(Vector3 position)
   {
-    if (Configuration.DataEvents && Configuration.MultipleEvents)
+    if (Configuration.MultipleEvents)
       return Event.MultipleEvents.Events.OrderBy(entry => Utils.DistanceXZ(entry.Event.m_pos, position)).FirstOrDefault()?.Event;
     return RandEventSystem.instance?.GetCurrentRandomEvent();
   }

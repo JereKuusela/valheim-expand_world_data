@@ -1,3 +1,10 @@
+- v1.87
+  - Fixes `Check per player` setting starting events without `customInterval` immediately.
+  - Fixes `Check per player` setting only rolling custom interval events for a single player.
+  - Fixes `Multiple events` carrying over events to another world.
+  - Fixes event chance and interval settings not applying without world reload.
+  - Fixes `Multiple events` not saving the running events.
+
 - v1.86
   - Adds shader fix for Deep North snow. Thanks Wubarrk, Radamanto, Pacifist and JPValheim!
   - Adds settings for the Deep North and Ashlands rings (radius, offset, wobble amount, wobble frequency).

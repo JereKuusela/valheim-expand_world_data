@@ -267,5 +267,7 @@ public partial class Configuration
     configEventMinimumDistance = wrapper.BindFloat(section, "Minimum distance between events", 100f, false, "The minimum distance between events.");
     configEventChance = wrapper.BindFloat(section, "Random event chance", 20f, false, "The chance to try starting a random event.");
     configEventInterval = wrapper.BindFloat(section, "Random event interval", 46f, false, "How often the random events are checked (minutes).");
+    configEventChance.SettingChanged += (s, e) => EventManager.ApplyTiming(RandEventSystem.instance);
+    configEventInterval.SettingChanged += (s, e) => EventManager.ApplyTiming(RandEventSystem.instance);
   }
 }
