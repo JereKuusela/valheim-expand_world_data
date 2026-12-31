@@ -548,7 +548,7 @@ public partial class Terrain
     var count = 0;
     foreach (var zdo in Helper.GetZDOs(zone)!)
     {
-      if (zdo.GetPrefab() != TerrainHash) continue;
+      if (!IsCompiler(zdo)) continue;
       compiler = zdo;
       count++;
     }
@@ -573,9 +573,10 @@ public partial class Terrain
   private static ZDO FindCompiler(Heightmap hm, Vector3 pos)
   {
     var zone = ZoneSystem.GetZone(pos);
-    return Helper.GetZDOs(zone)!.Find(zdo => zdo.GetPrefab() == TerrainHash)
+    return Helper.GetZDOs(zone)!.Find(IsCompiler)
       ?? hm.GetAndCreateTerrainCompiler().m_nview.GetZDO();
   }
+  private static bool IsCompiler(ZDO zdo) => zdo.GetPrefab() == TerrainHash && !ZDOMan.instance.m_deadZDOs.ContainsKey(zdo.m_uid);
 
   public static void Level(Heightmap hm, TerrainFakeData data, Vector3 pos, float radius, float border)
   {
@@ -584,10 +585,11 @@ public partial class Terrain
     var smooth = border / radius;
     List<(int Index, float Distance)> nodes = [];
     GetHeightNodes(nodes, hm, pos, radius);
+    var heights = (hm.m_buildData ?? HeightmapBuilder.instance.RequestTerrainSync(hm.transform.position, hm.m_width, hm.m_scale, hm.IsDistantLod, WorldGenerator.instance)).m_baseHeights;
     void action(int index, float distance)
     {
       var multiplier = CalculateSmooth(smooth, distance);
-      data.SetHeight(index, multiplier * (pos.y - hm.m_buildData.m_baseHeights[index]));
+      data.SetHeight(index, multiplier * (pos.y - heights[index]));
     }
     DoOperation(nodes, pos, radius, action);
   }
