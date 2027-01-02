@@ -12,6 +12,8 @@ public class Worldhalla
 {
   public const string GUID = "dev.gurebu.worldhalla";
   public static bool Active = false;
+  private static bool Loaded = false;
+  public static void UpdateActive() => Active = Loaded && Configuration.WorldhallaAltitude;
   private static Func<WorldGenerator, object?>? GetState;
   private static Func<object, float, float, float>? GetHeight;
 
@@ -50,8 +52,9 @@ public class Worldhalla
     il.Emit(OpCodes.Ret);
     GetHeight = (Func<object, float, float, float>)method.CreateDelegate(typeof(Func<object, float, float, float>));
     GetState = (Func<WorldGenerator, object?>)Delegate.CreateDelegate(typeof(Func<WorldGenerator, object?>), getState);
-    Active = true;
-    Log.Info("Worldhalla found. Biome altitudes will use the Worldhalla terrain.");
+    Loaded = true;
+    UpdateActive();
+    Log.Info("Worldhalla found. Biome altitudes can use the Worldhalla terrain (setting Worldhalla altitude).");
   }
 
   // Only call when Active.

@@ -29,6 +29,8 @@ public partial class Configuration
   public static bool SplitDataPerMod => configSplitDataPerMod.Value;
   public static ConfigEntry<bool> configLegacyGeneration;
   public static bool LegacyGeneration => configLegacyGeneration.Value;
+  public static ConfigEntry<bool> configWorldhallaAltitude;
+  public static bool WorldhallaAltitude => configWorldhallaAltitude.Value;
   public static ConfigEntry<bool> configCustomWaterColor;
   public static bool CustomWaterColor => configCustomWaterColor.Value;
   public static ConfigEntry<DataMode> configDataEvents;
@@ -155,6 +157,12 @@ public partial class Configuration
     configServerOnly = wrapper.Bind(section, "Server only", false, false, "Allow clients without EWD. Clients with EWD ignore their local configs.");
     configLegacyGeneration = wrapper.Bind(section, "Legacy generation", false, true, "Old Expand World had a bug that cause incorrect generation near biome borders. Set this true for older worlds.");
     configLegacyGeneration.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
+    configWorldhallaAltitude = wrapper.Bind(section, "Worldhalla altitude", true, true, "World data altitude checks use the Worldhalla (Riverheim) terrain.");
+    configWorldhallaAltitude.SettingChanged += (s, e) =>
+    {
+      Compatibility.Worldhalla.UpdateActive();
+      Refresh.Request(Regen.World);
+    };
     configZoneSpawners = wrapper.Bind(section, "Zone spawners", true, false, "If disabled, zone spawners are not generated.");
     configZoneSpawners.SettingChanged += (s, e) => Refresh.Request(Regen.Patches);
     configRandomLocations = wrapper.Bind(section, "Random locations", false, false, "When enabled, all locations have a random generation instead of depending on the location coordinates.");

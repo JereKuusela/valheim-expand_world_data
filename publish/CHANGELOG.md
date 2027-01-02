@@ -1,3 +1,7 @@
+- v1.88
+  - Adds a new setting `Worldhalla altitude` to toggle the Worldhalla (Riverheim) altitude support.
+  - Fixes stale terrain compiler being used after terrain changes. Thanks JPValheim!
+
 - v1.87
   - Adds some experimental support with Worldhalla (Riverheim) for world data altitude checks.
   - Fixes `Check per player` setting starting events without `customInterval` immediately.
@@ -22,11 +26,3 @@
 - v1.84
   - Adds new setting for single player to enable extra loading delay before initial spawn.
   - Changes "Enable data" settings to tri-state (On, Off, Automatic). Off disables automatic enabling.
-
-- v1.83
-  - Adds automatic fill for new alternative biomes.
-  - Fixes compatibility issue with unknown mod.
-
-- v1.82
-  - Adds support for numeric `clearArea` in locations yaml.
-  - Fixed for the new update. Thanks Maxime!
